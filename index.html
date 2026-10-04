@@ -285,10 +285,12 @@
     .deck-footer {
       padding: 15px;
       border-top: 1px solid var(--border-color);
+      display: flex;
+      gap: 10px;
     }
 
     .btn-export {
-      width: 100%;
+      flex: 1;
       background-color: #2e7d32;
       color: white;
       border: none;
@@ -296,10 +298,26 @@
       border-radius: 4px;
       cursor: pointer;
       font-weight: 600;
-      font-size: 14px;
+      font-size: 13px;
     }
 
     .btn-export:hover {
+      filter: brightness(1.1);
+    }
+
+    .btn-clear {
+      flex: 1;
+      background-color: #c62828;
+      color: white;
+      border: none;
+      padding: 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    .btn-clear:hover {
       filter: brightness(1.1);
     }
 
@@ -366,6 +384,7 @@
       <div class="deck-list" id="deck-list"></div>
       <div class="deck-footer">
         <button type="button" class="btn-export" id="btn-export">Copy Decklist</button>
+        <button type="button" class="btn-clear" id="btn-clear">Clear Deck</button>
       </div>
     </aside>
   </div>
@@ -521,13 +540,11 @@
       
       const rowRect = e.currentTarget.getBoundingClientRect();
       const previewWidth = 240;
-      const previewHeight = 335; // standard card aspect ratio height
+      const previewHeight = 335;
 
-      // Position preview immediately to the left of the decklist row
       const leftPos = rowRect.left - previewWidth - 12;
       let topPos = rowRect.top - 40;
 
-      // Keep inside vertical screen bounds
       if (topPos + previewHeight > window.innerHeight - 10) {
         topPos = window.innerHeight - previewHeight - 10;
       }
@@ -566,7 +583,6 @@
         const row = document.createElement('div');
         row.className = 'deck-entry';
 
-        // Hover listeners for image preview
         row.addEventListener('mouseenter', (e) => showPreview(e, name));
         row.addEventListener('mouseleave', hidePreview);
 
@@ -619,6 +635,18 @@
           btn.textContent = originalText;
         }, 1500);
       });
+    });
+
+    // Clear decklist with confirmation popup
+    document.getElementById('btn-clear').addEventListener('click', () => {
+      if (Object.keys(deck).length === 0) return;
+
+      const confirmed = window.confirm('Are you sure you want to clear your current decklist? This cannot be undone.');
+      if (confirmed) {
+        deck = {};
+        hidePreview();
+        saveAndRenderDeck();
+      }
     });
 
     // Initialize sidebar from stored deck
