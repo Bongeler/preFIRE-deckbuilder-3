@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Pre-FIRE MTG Deckbuilder</title>
   <style>
     :root {
@@ -30,6 +31,7 @@
       display: flex;
       flex-direction: column;
       height: 100vh;
+      height: 100dvh;
       overflow: hidden;
     }
 
@@ -51,7 +53,7 @@
       font-size: 12px;
       color: var(--text-muted);
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 8px;
     }
 
     .search-mode-badge {
@@ -73,7 +75,7 @@
       background: none;
       border: none;
       color: var(--text-muted);
-      padding: 4px 10px;
+      padding: 6px 10px;
       font-size: 11px;
       font-weight: 600;
       cursor: pointer;
@@ -101,7 +103,7 @@
       flex-direction: column;
       gap: 4px;
       flex: 1;
-      min-width: 150px;
+      min-width: 140px;
     }
 
     .input-group label {
@@ -129,7 +131,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 15px;
+      gap: 12px;
       flex-wrap: wrap;
     }
 
@@ -144,8 +146,8 @@
       background-color: var(--bg-input);
       border: 1px solid var(--border-color);
       color: var(--text-muted);
-      width: 34px;
-      height: 34px;
+      width: 36px;
+      height: 36px;
       border-radius: 4px;
       cursor: pointer;
       font-weight: bold;
@@ -171,7 +173,7 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      margin-left: 10px;
+      margin-left: 6px;
       font-size: 13px;
       color: var(--text-main);
       cursor: pointer;
@@ -180,8 +182,8 @@
 
     .all-colors-label input[type="checkbox"] {
       cursor: pointer;
-      width: 15px;
-      height: 15px;
+      width: 16px;
+      height: 16px;
       accent-color: var(--accent);
     }
 
@@ -189,7 +191,7 @@
       background-color: var(--accent);
       color: #ffffff;
       border: none;
-      padding: 8px 24px;
+      padding: 10px 24px;
       border-radius: 4px;
       cursor: pointer;
       font-weight: 600;
@@ -209,7 +211,7 @@
       background-color: var(--commander-accent-hover);
     }
 
-    /* Main Workspace Layout */
+    /* Workspace Layout */
     .workspace {
       display: flex;
       flex: 1;
@@ -266,7 +268,7 @@
       background-color: #2a2a2a;
       border: 1px solid var(--border-color);
       color: var(--text-main);
-      padding: 6px;
+      padding: 8px;
       border-radius: 4px;
       cursor: pointer;
       font-size: 12px;
@@ -284,7 +286,7 @@
       background-color: #3d2b0f;
       border: 1px solid var(--commander-accent);
       color: #f1c40f;
-      padding: 6px;
+      padding: 8px;
       border-radius: 4px;
       cursor: pointer;
       font-size: 12px;
@@ -299,18 +301,18 @@
     .empty-state {
       color: var(--text-muted);
       text-align: center;
-      margin-top: 80px;
+      margin-top: 60px;
       font-size: 14px;
     }
 
-    /* Transparent Recently Removed Panel */
+    /* Recently Removed Panel */
     .recently-removed-panel {
       position: absolute;
       top: 0;
       right: 320px;
       width: 310px;
       height: 100%;
-      background-color: rgba(24, 24, 24, 0.92);
+      background-color: rgba(24, 24, 24, 0.94);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
       border-left: 1px solid var(--border-color);
@@ -336,7 +338,7 @@
     .removed-header-actions {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
     }
 
     .btn-clear-link {
@@ -346,11 +348,21 @@
       text-decoration: underline;
       cursor: pointer;
       font-size: 12px;
-      padding: 0;
+      padding: 4px;
     }
 
     .btn-clear-link:hover {
       color: #e57373;
+    }
+
+    .btn-close-removed-mobile {
+      display: none;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 18px;
+      cursor: pointer;
+      padding: 0 4px;
     }
 
     .removed-list {
@@ -366,7 +378,7 @@
       background-color: #2e7d32;
       border: none;
       color: #ffffff;
-      padding: 4px 8px;
+      padding: 6px 10px;
       border-radius: 3px;
       cursor: pointer;
       font-size: 11px;
@@ -379,7 +391,7 @@
       filter: brightness(1.15);
     }
 
-    /* Right Sidebar (Commander & Decklist) */
+    /* Right Sidebar */
     aside {
       width: 320px;
       background-color: var(--bg-panel);
@@ -391,7 +403,7 @@
     }
 
     .commander-section {
-      padding: 14px 15px;
+      padding: 12px 15px;
       border-bottom: 1px solid var(--border-color);
       background-color: #171717;
       display: flex;
@@ -439,7 +451,7 @@
       text-decoration: underline;
       font-size: 11px;
       cursor: pointer;
-      padding: 0;
+      padding: 2px 4px;
     }
 
     .btn-change-commander:hover {
@@ -453,7 +465,7 @@
     }
 
     .deck-header {
-      padding: 15px;
+      padding: 12px 15px;
       border-bottom: 1px solid var(--border-color);
       display: flex;
       justify-content: space-between;
@@ -483,7 +495,7 @@
       background-color: #f1c40f;
       color: #121212;
       border: none;
-      padding: 4px 10px;
+      padding: 6px 12px;
       border-radius: 3px;
       cursor: pointer;
       font-weight: 700;
@@ -569,14 +581,15 @@
       background-color: #383838;
       border: none;
       color: var(--text-main);
-      width: 22px;
-      height: 22px;
+      width: 26px;
+      height: 26px;
       border-radius: 3px;
       cursor: pointer;
       font-weight: bold;
       display: flex;
       align-items: center;
       justify-content: center;
+      font-size: 14px;
     }
 
     .btn-qty:hover {
@@ -584,7 +597,7 @@
     }
 
     .deck-footer {
-      padding: 15px;
+      padding: 12px 15px;
       border-top: 1px solid var(--border-color);
       display: flex;
       gap: 10px;
@@ -623,7 +636,7 @@
       filter: brightness(1.1);
     }
 
-    /* Floating Hover Card Preview */
+    /* Floating Card Preview */
     #card-preview {
       position: fixed;
       display: none;
@@ -635,21 +648,141 @@
       border: 1px solid var(--border-color);
       background-color: #1a1a1a;
     }
+
+    /* Mobile Bottom Navigation Bar */
+    .mobile-tab-nav {
+      display: none;
+      background-color: #171717;
+      border-top: 1px solid var(--border-color);
+      flex-shrink: 0;
+      z-index: 80;
+    }
+
+    .mobile-tab-btn {
+      flex: 1;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      padding: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      border-top: 2px solid transparent;
+    }
+
+    .mobile-tab-btn.active {
+      color: #ffffff;
+      background-color: var(--bg-panel);
+      border-top: 2px solid var(--accent);
+    }
+
+    /* Responsive Breakpoints for Mobile */
+    @media (max-width: 768px) {
+      .mobile-tab-nav {
+        display: flex;
+      }
+
+      header {
+        padding: 10px 12px;
+        max-height: 48vh;
+        overflow-y: auto;
+      }
+
+      .search-inputs {
+        gap: 8px;
+      }
+
+      .input-group {
+        min-width: calc(50% - 4px);
+        flex: 1 1 calc(50% - 4px);
+      }
+
+      .controls-row {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+      }
+
+      .color-toggles {
+        justify-content: flex-start;
+      }
+
+      .all-colors-label {
+        margin-left: 4px;
+        font-size: 12px;
+      }
+
+      .btn-search {
+        width: 100%;
+        text-align: center;
+      }
+
+      .workspace {
+        position: relative;
+        flex: 1;
+        overflow: hidden;
+      }
+
+      main {
+        display: none;
+        width: 100%;
+        padding: 12px;
+      }
+
+      main.mobile-active {
+        display: block;
+      }
+
+      aside {
+        display: none;
+        width: 100%;
+        border-left: none;
+      }
+
+      aside.mobile-active {
+        display: flex;
+        flex: 1;
+      }
+
+      .results-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+      }
+
+      .recently-removed-panel {
+        right: 0;
+        width: 100%;
+        z-index: 100;
+        box-shadow: none;
+      }
+
+      .btn-close-removed-mobile {
+        display: inline-block;
+      }
+
+      #card-preview {
+        pointer-events: auto;
+        width: min(80vw, 280px);
+        box-shadow: 0 0 40px rgba(0, 0, 0, 0.95);
+      }
+    }
   </style>
 </head>
 <body>
 
   <header>
     <div class="search-mode-bar">
-      <div style="display: flex; align-items: center; gap: 8px;">
-        <span>Search Engine Pool:</span>
+      <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+        <span>Pool:</span>
         <strong id="search-mode-label" class="search-mode-badge" style="color: var(--accent);">Pre-FIRE (Ravnica Allegiance &amp; Prior)</strong>
       </div>
-      <div id="cmdr-pool-toggle-group" style="display: none; align-items: center; gap: 8px;">
-        <span style="font-size: 11px; text-transform: uppercase; color: var(--text-muted); font-weight: 600;">Commander Pool:</span>
+      <div id="cmdr-pool-toggle-group" style="display: none; align-items: center; gap: 6px; flex-wrap: wrap;">
+        <span style="font-size: 11px; text-transform: uppercase; color: var(--text-muted); font-weight: 600;">Pool:</span>
         <div class="cmdr-toggle-pill-group">
-          <button type="button" class="cmdr-pool-btn active" data-pool="all">All Legal Commanders</button>
-          <button type="button" class="cmdr-pool-btn" data-pool="prefire">Pre-FIRE Commanders</button>
+          <button type="button" class="cmdr-pool-btn active" data-pool="all">All Legal</button>
+          <button type="button" class="cmdr-pool-btn" data-pool="prefire">Pre-FIRE</button>
         </div>
       </div>
     </div>
@@ -691,7 +824,7 @@
   </header>
 
   <div class="workspace">
-    <main>
+    <main id="main-results" class="mobile-active">
       <div class="results-grid" id="results-grid"></div>
       <div class="empty-state" id="empty-state">No search performed yet. Enter terms above and click Search.</div>
     </main>
@@ -703,12 +836,13 @@
         <div class="removed-header-actions">
           <span id="removed-count" style="color: var(--text-muted); font-size: 13px;">0 Cards</span>
           <button type="button" class="btn-clear-link" id="btn-clear-removed">Clear</button>
+          <button type="button" class="btn-close-removed-mobile" id="btn-close-removed-mobile">✕</button>
         </div>
       </div>
       <div class="removed-list" id="removed-list"></div>
     </div>
 
-    <aside>
+    <aside id="aside-deck">
       <!-- Fixed Commander Section -->
       <div class="commander-section" id="commander-section">
         <div class="commander-section-header">
@@ -732,6 +866,12 @@
       </div>
     </aside>
   </div>
+
+  <!-- Mobile Bottom Tab Navigation -->
+  <nav class="mobile-tab-nav" id="mobile-tab-nav">
+    <button type="button" class="mobile-tab-btn active" id="tab-btn-search">Search Cards</button>
+    <button type="button" class="mobile-tab-btn" id="tab-btn-deck">Deck (<span id="mobile-deck-count">0</span>)</button>
+  </nav>
 
   <img id="card-preview" src="" alt="Card Preview">
 
@@ -826,15 +966,48 @@
 
     const previewEl = document.getElementById('card-preview');
     const removedPanel = document.getElementById('recently-removed-panel');
+    const mainResults = document.getElementById('main-results');
+    const asideDeck = document.getElementById('aside-deck');
+    const tabBtnSearch = document.getElementById('tab-btn-search');
+    const tabBtnDeck = document.getElementById('tab-btn-deck');
 
     let currentPreview = { name: '', faces: [], faceIndex: 0 };
+
+    // Mobile Tab Navigation Logic
+    tabBtnSearch.addEventListener('click', () => {
+      tabBtnSearch.classList.add('active');
+      tabBtnDeck.classList.remove('active');
+      mainResults.classList.add('mobile-active');
+      asideDeck.classList.remove('mobile-active');
+      removedPanel.classList.remove('open');
+      hidePreview();
+    });
+
+    tabBtnDeck.addEventListener('click', () => {
+      tabBtnDeck.classList.add('active');
+      tabBtnSearch.classList.remove('active');
+      asideDeck.classList.add('mobile-active');
+      mainResults.classList.remove('mobile-active');
+      hidePreview();
+    });
+
+    // Close preview on mobile tap or outside click
+    previewEl.addEventListener('click', hidePreview);
+    document.addEventListener('touchstart', (e) => {
+      if (!e.target.closest('#card-preview') && !e.target.closest('.deck-entry') && !e.target.closest('.card-item')) {
+        hidePreview();
+      }
+    });
+
+    document.getElementById('btn-close-removed-mobile').addEventListener('click', () => {
+      removedPanel.classList.remove('open');
+    });
 
     function detectPartner(card) {
       const fullText = (card.oracle_text || (card.card_faces ? card.card_faces.map(f => f.oracle_text).join('\n') : '') || '');
       const typeLine = (card.type_line || (card.card_faces ? card.card_faces.map(f => f.type_line).join(' // ') : '') || '');
       const keywords = card.keywords || [];
 
-      // 1. Partner with [Name]
       const partnerWithMatch = fullText.match(/Partner with ([^\n(]+)/i);
       if (partnerWithMatch) {
         const partnerName = partnerWithMatch[1].trim();
@@ -844,7 +1017,6 @@
         };
       }
 
-      // 2. Friends forever
       if (keywords.includes("Friends forever") || /\bFriends forever\b/i.test(fullText)) {
         return {
           type: "Friends Forever",
@@ -852,7 +1024,6 @@
         };
       }
 
-      // 3. Choose a Background / Background
       if (/\bChoose a Background\b/i.test(fullText)) {
         return {
           type: "Choose a Background",
@@ -866,7 +1037,6 @@
         };
       }
 
-      // 4. Doctor's companion / Time Lord Doctor
       if (/\bDoctor's companion\b/i.test(fullText)) {
         return {
           type: "Doctor's companion",
@@ -880,7 +1050,6 @@
         };
       }
 
-      // 5. Generic Partner
       if (keywords.includes("Partner") || (/\bPartner\b/i.test(fullText) && !/\bPartner with\b/i.test(fullText))) {
         return {
           type: "Partner",
@@ -894,13 +1063,13 @@
     function updateModeLabel() {
       const modeLabel = document.getElementById('search-mode-label');
       if (isPartnerSearchMode) {
-        modeLabel.textContent = `Partner Selection (${activePartnerType})`;
+        modeLabel.textContent = `Partner (${activePartnerType})`;
         modeLabel.style.color = 'var(--commander-accent)';
       } else if (isCommanderSearchMode) {
         if (commanderPoolMode === 'all') {
-          modeLabel.textContent = 'All Legal Commanders (Up to current date)';
+          modeLabel.textContent = 'All Legal Commanders';
         } else {
-          modeLabel.textContent = 'Pre-FIRE Commanders (Ravnica Allegiance & Prior)';
+          modeLabel.textContent = 'Pre-FIRE Commanders';
         }
         modeLabel.style.color = 'var(--commander-accent)';
       } else {
@@ -933,9 +1102,13 @@
       }
       updateModeLabel();
       renderCommander();
+
+      // On mobile, switch to search tab when commander mode is activated
+      if (active && window.innerWidth <= 768) {
+        tabBtnSearch.click();
+      }
     }
 
-    // Handle commander pool toggle buttons
     document.querySelectorAll('.cmdr-pool-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.cmdr-pool-btn').forEach(b => b.classList.remove('active'));
@@ -946,12 +1119,10 @@
       });
     });
 
-    // Toggle Recently Removed panel visibility
     document.getElementById('btn-toggle-removed').addEventListener('click', () => {
       removedPanel.classList.toggle('open');
     });
 
-    // Clear Recently Removed list directly without confirmation
     document.getElementById('btn-clear-removed').addEventListener('click', () => {
       recentlyRemoved = [];
       localStorage.removeItem('prefire_removed');
@@ -959,18 +1130,27 @@
       renderRecentlyRemoved();
     });
 
-    // Color toggle interaction
     document.querySelectorAll('.color-toggle').forEach(button => {
       button.addEventListener('click', () => {
         button.classList.toggle('active');
       });
     });
 
-    // Execute search on button click or Enter key
-    document.getElementById('btn-search').addEventListener('click', executeSearch);
+    document.getElementById('btn-search').addEventListener('click', () => {
+      executeSearch();
+      if (window.innerWidth <= 768) {
+        tabBtnSearch.click();
+      }
+    });
+
     document.querySelectorAll('.search-inputs input').forEach(input => {
       input.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') executeSearch();
+        if (e.key === 'Enter') {
+          executeSearch();
+          if (window.innerWidth <= 768) {
+            tabBtnSearch.click();
+          }
+        }
       });
     });
 
@@ -1037,7 +1217,6 @@
       if (subtype) queryParts.push(`t:"${subtype}"`);
       if (text) queryParts.push(`o:"${text}"`);
 
-      // Color constraints using Color Identity (id)
       if (activeToggles.length > 0) {
         if (activeToggles.length === 1 && hasColorless) {
           queryParts.push('id:c');
@@ -1293,7 +1472,7 @@
         row.addEventListener('mouseenter', () => showPreview(row, cmdr.name, cmdr.faces));
         row.addEventListener('mouseleave', hidePreview);
 
-        row.addEventListener('click', () => {
+        row.addEventListener('click', (e) => {
           if (isCommanderSearchMode || isPartnerSearchMode) {
             setCommanderSearchMode(false);
             const resultsGrid = document.getElementById('results-grid');
@@ -1303,7 +1482,11 @@
             emptyState.textContent = 'Search closed. Search engine restored to pre-FIRE pool (Ravnica Allegiance & prior).';
             return;
           }
-          flipCard(cmdr.name, row);
+          if (window.innerWidth <= 768 && previewEl.style.display === 'none') {
+            showPreview(row, cmdr.name, cmdr.faces);
+          } else {
+            flipCard(cmdr.name, row);
+          }
         });
 
         const contentWrap = document.createElement('div');
@@ -1371,6 +1554,14 @@
     }
 
     function positionPreview(targetElement) {
+      if (window.innerWidth <= 768) {
+        previewEl.style.left = '50%';
+        previewEl.style.top = '50%';
+        previewEl.style.transform = 'translate(-50%, -50%)';
+        return;
+      }
+
+      previewEl.style.transform = 'none';
       const rowRect = targetElement.getBoundingClientRect();
       const previewWidth = 240;
       const previewHeight = 335;
@@ -1534,7 +1725,11 @@
 
         row.addEventListener('click', (e) => {
           if (e.target.closest('.btn-readd')) return;
-          flipCard(item.name, row);
+          if (window.innerWidth <= 768 && previewEl.style.display === 'none') {
+            showPreview(row, item.name, item.faces);
+          } else {
+            flipCard(item.name, row);
+          }
         });
 
         const contentWrap = document.createElement('div');
@@ -1586,6 +1781,7 @@
       localStorage.setItem('prefire_deck', JSON.stringify(deck));
       const deckListEl = document.getElementById('deck-list');
       const countEl = document.getElementById('deck-count');
+      const mobileCountEl = document.getElementById('mobile-deck-count');
 
       deckListEl.innerHTML = '';
       const cardNames = getSortedCardNames();
@@ -1594,7 +1790,9 @@
 
       if (cardNames.length === 0) {
         deckListEl.innerHTML = '<div style="color: var(--text-muted); font-size: 13px; text-align: center; margin-top: 30px;">Deck is empty</div>';
-        countEl.textContent = commanders.length > 0 ? `0 Cards (+${commanders.length} Commander${commanders.length === 1 ? '' : 's'})` : '0 Cards';
+        const cmdrSuffix = commanders.length > 0 ? ` (+${commanders.length} Commander${commanders.length === 1 ? '' : 's'})` : '';
+        countEl.textContent = `0 Cards${cmdrSuffix}`;
+        if (mobileCountEl) mobileCountEl.textContent = '0';
         return;
       }
 
@@ -1611,7 +1809,11 @@
 
         row.addEventListener('click', (e) => {
           if (e.target.closest('.deck-controls')) return;
-          flipCard(name, row);
+          if (window.innerWidth <= 768 && previewEl.style.display === 'none') {
+            showPreview(row, name, item.faces);
+          } else {
+            flipCard(name, row);
+          }
         });
 
         const contentWrap = document.createElement('div');
@@ -1660,9 +1862,9 @@
 
       const cmdrLabel = commanders.length > 0 ? ` (+${commanders.length} Commander${commanders.length === 1 ? '' : 's'})` : '';
       countEl.textContent = `${totalCards} Card${totalCards === 1 ? '' : 's'}${cmdrLabel}`;
+      if (mobileCountEl) mobileCountEl.textContent = totalCards;
     }
 
-    // Export deck as plaintext list to clipboard
     document.getElementById('btn-export').addEventListener('click', () => {
       const cardNames = getSortedCardNames();
       if (commanders.length === 0 && cardNames.length === 0) return;
@@ -1692,7 +1894,6 @@
       });
     });
 
-    // Clear decklist with confirmation popup
     document.getElementById('btn-clear').addEventListener('click', () => {
       if (Object.keys(deck).length === 0) return;
 
