@@ -50,6 +50,8 @@
       align-items: center;
       font-size: 12px;
       color: var(--text-muted);
+      flex-wrap: wrap;
+      gap: 10px;
     }
 
     .search-mode-badge {
@@ -57,6 +59,35 @@
       letter-spacing: 0.5px;
       text-transform: uppercase;
       font-size: 11px;
+    }
+
+    .cmdr-toggle-pill-group {
+      display: inline-flex;
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .cmdr-pool-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .cmdr-pool-btn.active {
+      background-color: var(--commander-accent);
+      color: #121212;
+    }
+
+    .cmdr-pool-btn:hover:not(.active) {
+      color: var(--text-main);
+      background-color: rgba(255, 255, 255, 0.05);
     }
 
     .search-inputs {
@@ -359,7 +390,6 @@
       z-index: 60;
     }
 
-    /* Fixed Commander Section (Above Current Deck, immune to scrolling) */
     .commander-section {
       padding: 14px 15px;
       border-bottom: 1px solid var(--border-color);
@@ -414,6 +444,12 @@
 
     .btn-change-commander:hover {
       color: #f1c40f;
+    }
+
+    .commander-list-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
     }
 
     .deck-header {
@@ -605,7 +641,17 @@
 
   <header>
     <div class="search-mode-bar">
-      <span>Search Engine Pool: <strong id="search-mode-label" class="search-mode-badge" style="color: var(--accent);">Pre-FIRE (Ravnica Allegiance &amp; Prior)</strong></span>
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <span>Search Engine Pool:</span>
+        <strong id="search-mode-label" class="search-mode-badge" style="color: var(--accent);">Pre-FIRE (Ravnica Allegiance &amp; Prior)</strong>
+      </div>
+      <div id="cmdr-pool-toggle-group" style="display: none; align-items: center; gap: 8px;">
+        <span style="font-size: 11px; text-transform: uppercase; color: var(--text-muted); font-weight: 600;">Commander Pool:</span>
+        <div class="cmdr-toggle-pill-group">
+          <button type="button" class="cmdr-pool-btn active" data-pool="all">All Legal Commanders</button>
+          <button type="button" class="cmdr-pool-btn" data-pool="prefire">Pre-FIRE Commanders</button>
+        </div>
+      </div>
     </div>
 
     <div class="search-inputs">
@@ -666,7 +712,7 @@
       <!-- Fixed Commander Section -->
       <div class="commander-section" id="commander-section">
         <div class="commander-section-header">
-          <span class="commander-label">Commander</span>
+          <span class="commander-label" id="commander-label-text">Commander</span>
           <button type="button" class="btn-change-commander" id="btn-change-commander" style="display: none;">Change Commander?</button>
         </div>
         <div id="commander-container"></div>
@@ -743,18 +789,22 @@
       }
     });
 
-    let rawCommander = JSON.parse(localStorage.getItem('prefire_commander') || 'null');
-    let commander = null;
-    if (rawCommander && rawCommander.name) {
-      commander = {
-        name: rawCommander.name,
-        faces: rawCommander.faces || (rawCommander.img ? [rawCommander.img] : []),
-        mana_cost: rawCommander.mana_cost || '',
-        cmc: typeof rawCommander.cmc === 'number' ? rawCommander.cmc : parseCmcFromManaCost(rawCommander.mana_cost)
-      };
+    let rawCommanders = JSON.parse(localStorage.getItem('prefire_commanders') || 'null');
+    let commanders = [];
+    if (Array.isArray(rawCommanders)) {
+      commanders = rawCommanders;
+    } else {
+      let legacyCmdr = JSON.parse(localStorage.getItem('prefire_commander') || 'null');
+      if (legacyCmdr && legacyCmdr.name) {
+        commanders = [legacyCmdr];
+      }
     }
 
     let isCommanderSearchMode = false;
+    let isPartnerSearchMode = false;
+    let activePartnerQuery = '';
+    let activePartnerType = '';
+    let commanderPoolMode = 'all';
 
     let rawRemoved = JSON.parse(localStorage.getItem('prefire_removed') || '[]');
     let recentlyRemoved = rawRemoved.map(item => {
@@ -779,25 +829,122 @@
 
     let currentPreview = { name: '', faces: [], faceIndex: 0 };
 
-    function setCommanderSearchMode(active) {
-      isCommanderSearchMode = active;
-      const modeLabel = document.getElementById('search-mode-label');
-      const searchBtn = document.getElementById('btn-search');
+    function detectPartner(card) {
+      const fullText = (card.oracle_text || (card.card_faces ? card.card_faces.map(f => f.oracle_text).join('\n') : '') || '');
+      const typeLine = (card.type_line || (card.card_faces ? card.card_faces.map(f => f.type_line).join(' // ') : '') || '');
+      const keywords = card.keywords || [];
 
-      if (isCommanderSearchMode) {
-        modeLabel.textContent = 'All Legal Commanders (Up to current date)';
+      // 1. Partner with [Name]
+      const partnerWithMatch = fullText.match(/Partner with ([^\n(]+)/i);
+      if (partnerWithMatch) {
+        const partnerName = partnerWithMatch[1].trim();
+        return {
+          type: `Partner with "${partnerName}"`,
+          query: `!"${partnerName}"`
+        };
+      }
+
+      // 2. Friends forever
+      if (keywords.includes("Friends forever") || /\bFriends forever\b/i.test(fullText)) {
+        return {
+          type: "Friends Forever",
+          query: `o:"Friends forever" (is:commander or (t:legendary t:creature))`
+        };
+      }
+
+      // 3. Choose a Background / Background
+      if (/\bChoose a Background\b/i.test(fullText)) {
+        return {
+          type: "Choose a Background",
+          query: `t:background t:enchantment`
+        };
+      }
+      if (typeLine.toLowerCase().includes("background")) {
+        return {
+          type: "Background",
+          query: `o:"Choose a Background" is:commander`
+        };
+      }
+
+      // 4. Doctor's companion / Time Lord Doctor
+      if (/\bDoctor's companion\b/i.test(fullText)) {
+        return {
+          type: "Doctor's companion",
+          query: `t:"Time Lord" t:Doctor is:commander`
+        };
+      }
+      if (typeLine.includes("Time Lord") && typeLine.includes("Doctor")) {
+        return {
+          type: "Doctor",
+          query: `o:"Doctor's companion" (is:commander or (t:legendary t:creature))`
+        };
+      }
+
+      // 5. Generic Partner
+      if (keywords.includes("Partner") || (/\bPartner\b/i.test(fullText) && !/\bPartner with\b/i.test(fullText))) {
+        return {
+          type: "Partner",
+          query: `o:"Partner" -o:"Partner with" (is:commander or (t:legendary t:creature))`
+        };
+      }
+
+      return null;
+    }
+
+    function updateModeLabel() {
+      const modeLabel = document.getElementById('search-mode-label');
+      if (isPartnerSearchMode) {
+        modeLabel.textContent = `Partner Selection (${activePartnerType})`;
         modeLabel.style.color = 'var(--commander-accent)';
-        searchBtn.textContent = 'Search Commanders';
-        searchBtn.classList.add('commander-mode');
-        document.getElementById('empty-state').textContent = 'Searching for legal commanders... Enter terms or click Search Commanders.';
+      } else if (isCommanderSearchMode) {
+        if (commanderPoolMode === 'all') {
+          modeLabel.textContent = 'All Legal Commanders (Up to current date)';
+        } else {
+          modeLabel.textContent = 'Pre-FIRE Commanders (Ravnica Allegiance & Prior)';
+        }
+        modeLabel.style.color = 'var(--commander-accent)';
       } else {
         modeLabel.textContent = 'Pre-FIRE (Ravnica Allegiance & Prior)';
         modeLabel.style.color = 'var(--accent)';
+      }
+    }
+
+    function setCommanderSearchMode(active) {
+      isCommanderSearchMode = active;
+      if (!active) {
+        isPartnerSearchMode = false;
+        activePartnerQuery = '';
+        activePartnerType = '';
+      }
+      const searchBtn = document.getElementById('btn-search');
+      const cmdrToggleGroup = document.getElementById('cmdr-pool-toggle-group');
+
+      if (isCommanderSearchMode) {
+        cmdrToggleGroup.style.display = isPartnerSearchMode ? 'none' : 'flex';
+        searchBtn.textContent = isPartnerSearchMode ? 'Search Partners' : 'Search Commanders';
+        searchBtn.classList.add('commander-mode');
+        document.getElementById('empty-state').textContent = isPartnerSearchMode 
+          ? `Searching for compatible partners (${activePartnerType})...` 
+          : 'Searching for commanders... Enter terms or click Search Commanders.';
+      } else {
+        cmdrToggleGroup.style.display = 'none';
         searchBtn.textContent = 'Search Cards';
         searchBtn.classList.remove('commander-mode');
       }
+      updateModeLabel();
       renderCommander();
     }
+
+    // Handle commander pool toggle buttons
+    document.querySelectorAll('.cmdr-pool-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.cmdr-pool-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        commanderPoolMode = btn.dataset.pool;
+        updateModeLabel();
+        executeSearch();
+      });
+    });
 
     // Toggle Recently Removed panel visibility
     document.getElementById('btn-toggle-removed').addEventListener('click', () => {
@@ -870,11 +1017,18 @@
 
       let queryParts = [];
 
-      if (isCommanderSearchMode) {
-        // Legal commanders up to current date (including Legendary Vehicles)
-        queryParts.push('(is:commander or (t:legendary t:vehicle))', 'f:commander');
+      if (isPartnerSearchMode) {
+        queryParts.push(activePartnerQuery, 'f:commander');
+        if (commanderPoolMode === 'prefire' && !activePartnerQuery.startsWith('!')) {
+          queryParts.push('date<=rna');
+        }
+      } else if (isCommanderSearchMode) {
+        if (commanderPoolMode === 'prefire') {
+          queryParts.push('(is:commander or (t:legendary t:vehicle))', 'date<=rna', 'f:commander');
+        } else {
+          queryParts.push('(is:commander or (t:legendary t:vehicle))', 'f:commander');
+        }
       } else {
-        // Pre-FIRE format strictly Ravnica Allegiance (RNA) and prior
         queryParts.push('date<=rna', 'f:commander');
       }
 
@@ -906,9 +1060,16 @@
 
       resultsGrid.innerHTML = '';
       emptyState.style.display = 'block';
-      emptyState.textContent = isCommanderSearchMode 
-        ? 'Searching legal commanders...' 
-        : 'Searching Scryfall database (Ravnica Allegiance & prior)...';
+
+      if (isPartnerSearchMode) {
+        emptyState.textContent = `Searching partner pairings for ${activePartnerType}...`;
+      } else if (isCommanderSearchMode) {
+        emptyState.textContent = commanderPoolMode === 'prefire'
+          ? 'Searching Pre-FIRE legal commanders...'
+          : 'Searching all legal commanders (up to current date)...';
+      } else {
+        emptyState.textContent = 'Searching Scryfall database (Ravnica Allegiance & prior)...';
+      }
 
       const url = `https://api.scryfall.com/cards/search?q=${encodeURIComponent(queryParts.join(' '))}&unique=cards&order=name`;
 
@@ -917,9 +1078,9 @@
         const data = await response.json();
 
         if (response.status === 404 || !data.data || data.data.length === 0) {
-          emptyState.textContent = isCommanderSearchMode 
-            ? 'No matching legal commanders found.' 
-            : 'No matching pre-FIRE cards found.';
+          emptyState.textContent = isPartnerSearchMode
+            ? 'No matching partner pairings found.'
+            : (isCommanderSearchMode ? 'No matching commanders found.' : 'No matching pre-FIRE cards found.');
           return;
         }
 
@@ -979,11 +1140,17 @@
         const actionWrap = document.createElement('div');
         actionWrap.className = 'card-actions';
 
-        if (isCommanderSearchMode) {
+        if (isPartnerSearchMode) {
+          const selectPartnerBtn = document.createElement('button');
+          selectPartnerBtn.className = 'btn-set-commander';
+          selectPartnerBtn.textContent = '★ Select Partner';
+          selectPartnerBtn.onclick = () => selectPartner(card, faces, manaCost, cmc);
+          actionWrap.appendChild(selectPartnerBtn);
+        } else if (isCommanderSearchMode) {
           const selectCmdrBtn = document.createElement('button');
           selectCmdrBtn.className = 'btn-set-commander';
           selectCmdrBtn.textContent = '★ Select Commander';
-          selectCmdrBtn.onclick = () => selectCommander(card.name, faces, manaCost, cmc);
+          selectCmdrBtn.onclick = () => selectCommander(card, faces, manaCost, cmc);
           actionWrap.appendChild(selectCmdrBtn);
         } else {
           const addBtn = document.createElement('button');
@@ -999,14 +1166,36 @@
       });
     }
 
-    function selectCommander(name, faces, manaCost, cmc) {
-      commander = {
-        name,
+    function selectCommander(card, faces, manaCost, cmc) {
+      const primaryCmdr = {
+        name: card.name,
         faces: faces || [],
         mana_cost: manaCost || '',
         cmc: (typeof cmc === 'number') ? cmc : parseCmcFromManaCost(manaCost)
       };
-      localStorage.setItem('prefire_commander', JSON.stringify(commander));
+
+      const partnerInfo = detectPartner(card);
+
+      if (partnerInfo) {
+        const wantPartner = window.confirm(`"${card.name}" has ${partnerInfo.type}.\n\nWould you like to search for and add a partner commander?`);
+        if (wantPartner) {
+          commanders = [primaryCmdr];
+          localStorage.setItem('prefire_commanders', JSON.stringify(commanders));
+
+          isPartnerSearchMode = true;
+          isCommanderSearchMode = true;
+          activePartnerQuery = partnerInfo.query;
+          activePartnerType = partnerInfo.type;
+
+          updateModeLabel();
+          renderCommander();
+          executeSearch();
+          return;
+        }
+      }
+
+      commanders = [primaryCmdr];
+      localStorage.setItem('prefire_commanders', JSON.stringify(commanders));
 
       setCommanderSearchMode(false);
 
@@ -1014,7 +1203,30 @@
       const emptyState = document.getElementById('empty-state');
       resultsGrid.innerHTML = '';
       emptyState.style.display = 'block';
-      emptyState.textContent = `Commander set to "${name}". Search engine restored to pre-FIRE pool (Ravnica Allegiance & prior).`;
+      emptyState.textContent = `Commander set to "${card.name}". Search engine restored to pre-FIRE pool (Ravnica Allegiance & prior).`;
+
+      renderCommander();
+      saveAndRenderDeck();
+    }
+
+    function selectPartner(card, faces, manaCost, cmc) {
+      const partnerCmdr = {
+        name: card.name,
+        faces: faces || [],
+        mana_cost: manaCost || '',
+        cmc: (typeof cmc === 'number') ? cmc : parseCmcFromManaCost(manaCost)
+      };
+
+      commanders.push(partnerCmdr);
+      localStorage.setItem('prefire_commanders', JSON.stringify(commanders));
+
+      setCommanderSearchMode(false);
+
+      const resultsGrid = document.getElementById('results-grid');
+      const emptyState = document.getElementById('empty-state');
+      resultsGrid.innerHTML = '';
+      emptyState.style.display = 'block';
+      emptyState.textContent = `Partner set to "${card.name}". Search engine restored to pre-FIRE pool (Ravnica Allegiance & prior).`;
 
       renderCommander();
       saveAndRenderDeck();
@@ -1023,59 +1235,98 @@
     function renderCommander() {
       const container = document.getElementById('commander-container');
       const changeBtn = document.getElementById('btn-change-commander');
+      const labelText = document.getElementById('commander-label-text');
       container.innerHTML = '';
 
-      if (!commander) {
+      labelText.textContent = commanders.length > 1 ? 'Commanders' : 'Commander';
+
+      if (commanders.length === 0) {
         changeBtn.style.display = 'none';
 
         const chooseBtn = document.createElement('button');
         chooseBtn.type = 'button';
         chooseBtn.className = 'btn-choose-commander' + (isCommanderSearchMode ? ' active' : '');
-        chooseBtn.textContent = isCommanderSearchMode ? 'Selecting Commander (Search Active)' : 'Choose a Commander';
+        chooseBtn.textContent = isCommanderSearchMode ? 'Cancel Commander Search' : 'Choose a Commander';
         chooseBtn.onclick = () => {
-          setCommanderSearchMode(true);
-          executeSearch();
+          if (isCommanderSearchMode) {
+            setCommanderSearchMode(false);
+            const resultsGrid = document.getElementById('results-grid');
+            const emptyState = document.getElementById('empty-state');
+            resultsGrid.innerHTML = '';
+            emptyState.style.display = 'block';
+            emptyState.textContent = 'Commander search canceled. Search engine restored to pre-FIRE pool (Ravnica Allegiance & prior).';
+          } else {
+            setCommanderSearchMode(true);
+            executeSearch();
+          }
         };
         container.appendChild(chooseBtn);
         return;
       }
 
       changeBtn.style.display = 'inline-block';
+      changeBtn.textContent = (isCommanderSearchMode || isPartnerSearchMode) ? 'Cancel' : 'Change Commander?';
       changeBtn.onclick = () => {
-        setCommanderSearchMode(true);
-        executeSearch();
+        if (isCommanderSearchMode || isPartnerSearchMode) {
+          setCommanderSearchMode(false);
+          const resultsGrid = document.getElementById('results-grid');
+          const emptyState = document.getElementById('empty-state');
+          resultsGrid.innerHTML = '';
+          emptyState.style.display = 'block';
+          emptyState.textContent = 'Search closed. Search engine restored to pre-FIRE pool (Ravnica Allegiance & prior).';
+        } else {
+          commanders = [];
+          localStorage.removeItem('prefire_commanders');
+          setCommanderSearchMode(true);
+          executeSearch();
+        }
       };
 
-      const row = document.createElement('div');
-      row.className = 'deck-entry commander-entry';
-      row.dataset.cardName = commander.name;
+      const wrap = document.createElement('div');
+      wrap.className = 'commander-list-wrap';
 
-      row.addEventListener('mouseenter', () => showPreview(row, commander.name, commander.faces));
-      row.addEventListener('mouseleave', hidePreview);
+      commanders.forEach(cmdr => {
+        const row = document.createElement('div');
+        row.className = 'deck-entry commander-entry';
+        row.dataset.cardName = cmdr.name;
 
-      row.addEventListener('click', () => {
-        flipCard(commander.name, row);
+        row.addEventListener('mouseenter', () => showPreview(row, cmdr.name, cmdr.faces));
+        row.addEventListener('mouseleave', hidePreview);
+
+        row.addEventListener('click', () => {
+          if (isCommanderSearchMode || isPartnerSearchMode) {
+            setCommanderSearchMode(false);
+            const resultsGrid = document.getElementById('results-grid');
+            const emptyState = document.getElementById('empty-state');
+            resultsGrid.innerHTML = '';
+            emptyState.style.display = 'block';
+            emptyState.textContent = 'Search closed. Search engine restored to pre-FIRE pool (Ravnica Allegiance & prior).';
+            return;
+          }
+          flipCard(cmdr.name, row);
+        });
+
+        const contentWrap = document.createElement('div');
+        contentWrap.className = 'deck-entry-content';
+
+        const nameSpan = document.createElement('span');
+        nameSpan.className = 'deck-entry-name';
+        nameSpan.textContent = cmdr.name;
+        nameSpan.title = (isCommanderSearchMode || isPartnerSearchMode) ? `${cmdr.name} (Click to close search)` : cmdr.name;
+
+        const manaSpan = createManaCostElement(cmdr.mana_cost);
+
+        contentWrap.appendChild(nameSpan);
+        contentWrap.appendChild(manaSpan);
+        row.appendChild(contentWrap);
+        wrap.appendChild(row);
+
+        if (!cmdr.mana_cost || typeof cmdr.cmc !== 'number') {
+          ensureCardData(cmdr.name, cmdr);
+        }
       });
 
-      const contentWrap = document.createElement('div');
-      contentWrap.className = 'deck-entry-content';
-
-      const nameSpan = document.createElement('span');
-      nameSpan.className = 'deck-entry-name';
-      nameSpan.textContent = commander.name;
-      nameSpan.title = commander.name;
-
-      const manaSpan = createManaCostElement(commander.mana_cost);
-
-      contentWrap.appendChild(nameSpan);
-      contentWrap.appendChild(manaSpan);
-      row.appendChild(contentWrap);
-
-      container.appendChild(row);
-
-      if (!commander.mana_cost || typeof commander.cmc !== 'number') {
-        ensureCardData(commander.name, commander);
-      }
+      container.appendChild(wrap);
     }
 
     function addToDeck(name, faces, manaCost, cmc) {
@@ -1174,8 +1425,8 @@
           }
 
           if (updated) {
-            if (commander && commander.name === name) {
-              localStorage.setItem('prefire_commander', JSON.stringify(commander));
+            if (commanders.some(c => c.name === name)) {
+              localStorage.setItem('prefire_commanders', JSON.stringify(commanders));
               renderCommander();
             }
             if (deck[name]) {
@@ -1198,9 +1449,10 @@
     }
 
     function showPreview(targetEl, name, faces) {
+      const cmdrMatch = commanders.find(c => c.name === name);
       let cardFaces = (faces && faces.length > 0)
         ? faces
-        : (deck[name]?.faces?.length > 0 ? deck[name].faces : (commander?.name === name ? commander.faces : []));
+        : (deck[name]?.faces?.length > 0 ? deck[name].faces : (cmdrMatch ? cmdrMatch.faces : []));
 
       const resolvedFaces = (cardFaces && cardFaces.length > 0)
         ? cardFaces
@@ -1217,7 +1469,7 @@
       previewEl.style.display = 'block';
 
       if (resolvedFaces.length <= 1) {
-        const ref = (commander && commander.name === name) ? commander : (deck[name] || recentlyRemoved.find(c => c.name === name));
+        const ref = cmdrMatch || (deck[name] || recentlyRemoved.find(c => c.name === name));
         ensureCardData(name, ref).then(updated => {
           if (currentPreview.name === name && updated.length > 1) {
             currentPreview.faces = updated;
@@ -1227,7 +1479,8 @@
     }
 
     async function flipCard(name, targetEl) {
-      let cardRef = (commander && commander.name === name) ? commander : (deck[name] || recentlyRemoved.find(c => c.name === name));
+      const cmdrMatch = commanders.find(c => c.name === name);
+      let cardRef = cmdrMatch || (deck[name] || recentlyRemoved.find(c => c.name === name));
       let cardFaces = (cardRef && cardRef.faces && cardRef.faces.length > 0) ? cardRef.faces : currentPreview.faces;
 
       if (!cardFaces || cardFaces.length <= 1) {
@@ -1341,7 +1594,7 @@
 
       if (cardNames.length === 0) {
         deckListEl.innerHTML = '<div style="color: var(--text-muted); font-size: 13px; text-align: center; margin-top: 30px;">Deck is empty</div>';
-        countEl.textContent = commander ? '0 Cards (+1 Commander)' : '0 Cards';
+        countEl.textContent = commanders.length > 0 ? `0 Cards (+${commanders.length} Commander${commanders.length === 1 ? '' : 's'})` : '0 Cards';
         return;
       }
 
@@ -1405,19 +1658,21 @@
         }
       });
 
-      const cmdrLabel = commander ? ' (+1 Commander)' : '';
+      const cmdrLabel = commanders.length > 0 ? ` (+${commanders.length} Commander${commanders.length === 1 ? '' : 's'})` : '';
       countEl.textContent = `${totalCards} Card${totalCards === 1 ? '' : 's'}${cmdrLabel}`;
     }
 
     // Export deck as plaintext list to clipboard
     document.getElementById('btn-export').addEventListener('click', () => {
       const cardNames = getSortedCardNames();
-      if (!commander && cardNames.length === 0) return;
+      if (commanders.length === 0 && cardNames.length === 0) return;
 
       let exportLines = [];
-      if (commander && commander.name) {
-        exportLines.push(`// Commander`);
-        exportLines.push(`1 ${commander.name}`);
+      if (commanders.length > 0) {
+        exportLines.push(`// Commander${commanders.length > 1 ? 's' : ''}`);
+        commanders.forEach(cmdr => {
+          exportLines.push(`1 ${cmdr.name}`);
+        });
         exportLines.push('');
         exportLines.push('// Deck');
       }
