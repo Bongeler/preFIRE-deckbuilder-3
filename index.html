@@ -1083,9 +1083,21 @@
           const data = await res.json();
           const names = Array.isArray(data) ? data : Object.keys(data);
           prefireNamesSet = new Set(names.map(n => n.trim().toLowerCase()));
+          return;
         }
       } catch (err) {
-        console.warn('Could not load prefire-names.json:', err);
+        // Fall back if running locally on file:///
+      }
+
+      try {
+        const remoteRes = await fetch('https://raw.githubusercontent.com/bongeler/preFIRE-deckbuilder/main/prefire-names.json');
+        if (remoteRes.ok) {
+          const data = await remoteRes.json();
+          const names = Array.isArray(data) ? data : Object.keys(data);
+          prefireNamesSet = new Set(names.map(n => n.trim().toLowerCase()));
+        }
+      } catch (remoteErr) {
+        console.warn('Could not load prefire-names.json locally or via GitHub fallback:', remoteErr);
       }
     }
     loadPrefireNames();
@@ -1461,20 +1473,45 @@
 
     async function fetchEdhrecJson(slug) {
       const targetUrl = `https://json.edhrec.com/pages/commanders/${slug}.json`;
-      const proxies = [
-        `https://corsproxy.io/?url=${encodeURIComponent(targetUrl)}`,
+
+      // Array of proxy endpoints with valid query structures
+      const proxyEndpoints = [
+        `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`,
+        `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`,
         `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`
       ];
 
-      for (const proxyUrl of proxies) {
+      let lastErrorStatus = null;
+
+      for (const proxyUrl of proxyEndpoints) {
         try {
           const res = await fetch(proxyUrl);
-          if (res.ok) {
-            return await res.json();
+          lastErrorStatus = res.status;
+
+          // If EDHREC returns 404, commander page does not exist on EDHREC
+          if (res.status === 404) {
+            throw new Error(`Commander page not found on EDHREC (404) for "${slug}".`);
           }
-        } catch (e) {}
+
+          if (res.ok) {
+            const text = await res.text();
+            const trimmed = text.trim();
+            // Validate response is JSON and not an HTML Cloudflare block page
+            if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+              return JSON.parse(trimmed);
+            }
+          }
+        } catch (e) {
+          if (e.message && e.message.includes('404')) {
+            throw e;
+          }
+        }
       }
-      throw new Error('EDHREC data could not be retrieved via CORS proxy.');
+
+      if (lastErrorStatus === 404) {
+        throw new Error(`Commander page not found on EDHREC (404) for "${slug}".`);
+      }
+      throw new Error('EDHREC data could not be retrieved via CORS proxy. Please check your network connection.');
     }
 
     function extractEdhrecCardNames(edhrecData) {
@@ -1509,7 +1546,7 @@
       if (prefireNamesSet.size === 0) {
         await loadPrefireNames();
         if (prefireNamesSet.size === 0) {
-          emptyState.textContent = 'prefire-names.json could not be loaded from repository root.';
+          emptyState.textContent = 'prefire-names.json could not be loaded. Ensure the file is present in your repository root.';
           return;
         }
       }
