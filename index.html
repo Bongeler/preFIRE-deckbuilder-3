@@ -444,6 +444,22 @@
       background-color: rgba(212, 136, 6, 0.15);
     }
 
+    .btn-add-partner-shortcut {
+      background-color: #2a2215;
+      border: 1px dashed var(--commander-accent);
+      color: #f1c40f;
+      padding: 6px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 11px;
+      text-align: center;
+    }
+
+    .btn-add-partner-shortcut:hover {
+      background-color: rgba(212, 136, 6, 0.25);
+    }
+
     .btn-change-commander {
       background: none;
       border: none;
@@ -898,6 +914,13 @@
       return total;
     }
 
+    function clearSearchInputs() {
+      document.getElementById('search-name').value = '';
+      document.getElementById('search-supertype').value = '';
+      document.getElementById('search-subtype').value = '';
+      document.getElementById('search-text').value = '';
+    }
+
     let rawDeck = JSON.parse(localStorage.getItem('prefire_deck') || '{}');
     let deck = {};
 
@@ -991,7 +1014,6 @@
       hidePreview();
     });
 
-    // Close preview on mobile tap or outside click
     previewEl.addEventListener('click', hidePreview);
     document.addEventListener('touchstart', (e) => {
       if (!e.target.closest('#card-preview') && !e.target.closest('.deck-entry') && !e.target.closest('.card-item')) {
@@ -1003,58 +1025,84 @@
       removedPanel.classList.remove('open');
     });
 
+    // Detects every specific Partner variant in Magic
     function detectPartner(card) {
       const fullText = (card.oracle_text || (card.card_faces ? card.card_faces.map(f => f.oracle_text).join('\n') : '') || '');
       const typeLine = (card.type_line || (card.card_faces ? card.card_faces.map(f => f.type_line).join(' // ') : '') || '');
       const keywords = card.keywords || [];
 
-      const partnerWithMatch = fullText.match(/Partner with ([^\n(]+)/i);
+      // 1. Explicit named pairing: Partner with [Card Name]
+      const partnerWithMatch = fullText.match(/\bPartner with\s+([^\n\r(]+)/i);
       if (partnerWithMatch) {
-        const partnerName = partnerWithMatch[1].trim();
+        let partnerName = partnerWithMatch[1].trim();
+        partnerName = partnerName.replace(/[\.\,\"\']+$/, '').trim();
         return {
           type: `Partner with "${partnerName}"`,
           query: `!"${partnerName}"`
         };
       }
 
+      // 2. Dash/Em-dash Partner variants (e.g. Partner - Survivors, Partner - Character Select, Partner - Father & Son)
+      const partnerVariantMatch = fullText.match(/\bPartner\s*[\u2014\-–]\s*([^\n\r(]+)/i);
+      if (partnerVariantMatch) {
+        let category = partnerVariantMatch[1].trim();
+        category = category.replace(/[\.\,\"\']+$/, '').trim();
+        if (category && !/^with\b/i.test(category)) {
+          return {
+            type: `Partner - ${category}`,
+            query: `(o:"Partner—${category}" or o:"Partner - ${category}" or (o:"Partner" o:"${category}")) -o:"Partner with" (is:commander or (t:legendary t:creature))`
+          };
+        }
+      }
+
+      // 3. Friends forever (Secret Lair Stranger Things / Universes Within)
       if (keywords.includes("Friends forever") || /\bFriends forever\b/i.test(fullText)) {
         return {
-          type: "Friends Forever",
+          type: "Friends forever",
           query: `o:"Friends forever" (is:commander or (t:legendary t:creature))`
         };
       }
 
+      // 4. Choose a Background (Commander Legends: Baldur's Gate)
       if (/\bChoose a Background\b/i.test(fullText)) {
         return {
           type: "Choose a Background",
-          query: `t:background t:enchantment`
+          query: `t:background t:legendary t:enchantment`
         };
       }
-      if (typeLine.toLowerCase().includes("background")) {
+
+      // 5. Background Legendary Enchantment
+      if (/\bBackground\b/i.test(typeLine) && /\bLegendary\b/i.test(typeLine)) {
         return {
           type: "Background",
           query: `o:"Choose a Background" is:commander`
         };
       }
 
-      if (/\bDoctor's companion\b/i.test(fullText)) {
+      // 6. Doctor's companion (Doctor Who)
+      if (keywords.includes("Doctor's companion") || /\bDoctor's companion\b/i.test(fullText)) {
         return {
           type: "Doctor's companion",
           query: `t:"Time Lord" t:Doctor is:commander`
         };
       }
-      if (typeLine.includes("Time Lord") && typeLine.includes("Doctor")) {
+
+      // 7. Time Lord Doctor
+      if (/\bTime Lord\b/i.test(typeLine) && /\bDoctor\b/i.test(typeLine) && /\bLegendary\b/i.test(typeLine)) {
         return {
-          type: "Doctor",
-          query: `o:"Doctor's companion" (is:commander or (t:legendary t:creature))`
+          type: "Time Lord Doctor",
+          query: `(o:"Doctor's companion" or name:"Clara Oswald") (is:commander or (t:legendary t:creature))`
         };
       }
 
-      if (keywords.includes("Partner") || (/\bPartner\b/i.test(fullText) && !/\bPartner with\b/i.test(fullText))) {
-        return {
-          type: "Partner",
-          query: `o:"Partner" -o:"Partner with" (is:commander or (t:legendary t:creature))`
-        };
+      // 8. Original Generic Partner
+      if (keywords.includes("Partner") || /\bPartner\b/i.test(fullText)) {
+        if (!/\bPartner with\b/i.test(fullText) && !/\bPartner\s*[\u2014\-–]/i.test(fullText)) {
+          return {
+            type: "Partner",
+            query: `o:"Partner" -o:"Partner with" -o:"Friends forever" -o:"Doctor's companion" -o:"Choose a Background" -o:"Partner—" -o:"Partner -" (is:commander or (t:legendary t:creature))`
+          };
+        }
       }
 
       return null;
@@ -1103,7 +1151,6 @@
       updateModeLabel();
       renderCommander();
 
-      // On mobile, switch to search tab when commander mode is activated
       if (active && window.innerWidth <= 768) {
         tabBtnSearch.click();
       }
@@ -1346,29 +1393,34 @@
     }
 
     function selectCommander(card, faces, manaCost, cmc) {
+      const partnerInfo = detectPartner(card);
+
       const primaryCmdr = {
         name: card.name,
         faces: faces || [],
         mana_cost: manaCost || '',
-        cmc: (typeof cmc === 'number') ? cmc : parseCmcFromManaCost(manaCost)
+        cmc: (typeof cmc === 'number') ? cmc : parseCmcFromManaCost(manaCost),
+        partnerInfo: partnerInfo
       };
 
-      const partnerInfo = detectPartner(card);
-
       if (partnerInfo) {
-        const wantPartner = window.confirm(`"${card.name}" has ${partnerInfo.type}.\n\nWould you like to search for and add a partner commander?`);
+        const wantPartner = window.confirm(`"${card.name}" has ${partnerInfo.type}.\n\nWould you like to search for and select its partner commander?`);
         if (wantPartner) {
+          clearSearchInputs();
           commanders = [primaryCmdr];
           localStorage.setItem('prefire_commanders', JSON.stringify(commanders));
 
           isPartnerSearchMode = true;
           isCommanderSearchMode = true;
-          activePartnerQuery = partnerInfo.query;
+          activePartnerQuery = `${partnerInfo.query} -!"${primaryCmdr.name}"`;
           activePartnerType = partnerInfo.type;
 
           updateModeLabel();
           renderCommander();
           executeSearch();
+          if (window.innerWidth <= 768) {
+            tabBtnSearch.click();
+          }
           return;
         }
       }
@@ -1409,6 +1461,23 @@
 
       renderCommander();
       saveAndRenderDeck();
+    }
+
+    function triggerPartnerSearchForExisting() {
+      if (commanders.length !== 1 || !commanders[0].partnerInfo) return;
+      clearSearchInputs();
+      const partnerInfo = commanders[0].partnerInfo;
+      isPartnerSearchMode = true;
+      isCommanderSearchMode = true;
+      activePartnerQuery = `${partnerInfo.query} -!"${commanders[0].name}"`;
+      activePartnerType = partnerInfo.type;
+
+      updateModeLabel();
+      renderCommander();
+      executeSearch();
+      if (window.innerWidth <= 768) {
+        tabBtnSearch.click();
+      }
     }
 
     function renderCommander() {
@@ -1472,7 +1541,7 @@
         row.addEventListener('mouseenter', () => showPreview(row, cmdr.name, cmdr.faces));
         row.addEventListener('mouseleave', hidePreview);
 
-        row.addEventListener('click', (e) => {
+        row.addEventListener('click', () => {
           if (isCommanderSearchMode || isPartnerSearchMode) {
             setCommanderSearchMode(false);
             const resultsGrid = document.getElementById('results-grid');
@@ -1508,6 +1577,16 @@
           ensureCardData(cmdr.name, cmdr);
         }
       });
+
+      // Quick button to add partner if single commander has an unfulfilled partner mechanic
+      if (commanders.length === 1 && commanders[0].partnerInfo && !isPartnerSearchMode) {
+        const addPartnerBtn = document.createElement('button');
+        addPartnerBtn.type = 'button';
+        addPartnerBtn.className = 'btn-add-partner-shortcut';
+        addPartnerBtn.textContent = `+ Add Partner (${commanders[0].partnerInfo.type})`;
+        addPartnerBtn.onclick = triggerPartnerSearchForExisting;
+        wrap.appendChild(addPartnerBtn);
+      }
 
       container.appendChild(wrap);
     }
@@ -1585,7 +1664,9 @@
       const needsFaces = !cardRef || !cardRef.faces || cardRef.faces.length <= 1;
       const needsMana = !cardRef || !cardRef.mana_cost;
       const needsCmc = !cardRef || typeof cardRef.cmc !== 'number';
-      if (!needsFaces && !needsMana && !needsCmc) return cardRef.faces;
+      const needsPartner = !cardRef || !cardRef.partnerInfo;
+
+      if (!needsFaces && !needsMana && !needsCmc && !needsPartner) return cardRef.faces;
 
       try {
         const res = await fetch(`https://api.scryfall.com/cards/named?exact=${encodeURIComponent(name)}`);
@@ -1605,6 +1686,14 @@
           if (typeof data.cmc === 'number' && cardRef && cardRef.cmc !== data.cmc) {
             cardRef.cmc = data.cmc;
             updated = true;
+          }
+
+          if (!cardRef.partnerInfo) {
+            const pInfo = detectPartner(data);
+            if (pInfo) {
+              cardRef.partnerInfo = pInfo;
+              updated = true;
+            }
           }
 
           if (data.card_faces && data.card_faces.length > 1 && data.card_faces[0].image_uris) {
