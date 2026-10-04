@@ -13,6 +13,8 @@
       --text-muted: #888888;
       --accent: #3a7bd5;
       --accent-hover: #4a8be5;
+      --commander-accent: #d48806;
+      --commander-accent-hover: #e09612;
     }
 
     * {
@@ -40,6 +42,21 @@
       flex-direction: column;
       gap: 10px;
       flex-shrink: 0;
+    }
+
+    .search-mode-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .search-mode-badge {
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      font-size: 11px;
     }
 
     .search-inputs {
@@ -146,10 +163,19 @@
       cursor: pointer;
       font-weight: 600;
       font-size: 14px;
+      transition: background-color 0.15s ease;
     }
 
     .btn-search:hover {
       background-color: var(--accent-hover);
+    }
+
+    .btn-search.commander-mode {
+      background-color: var(--commander-accent);
+    }
+
+    .btn-search.commander-mode:hover {
+      background-color: var(--commander-accent-hover);
     }
 
     /* Main Workspace Layout */
@@ -220,6 +246,23 @@
       background-color: var(--accent);
       border-color: var(--accent);
       color: #ffffff;
+    }
+
+    .btn-set-commander {
+      width: 100%;
+      background-color: #3d2b0f;
+      border: 1px solid var(--commander-accent);
+      color: #f1c40f;
+      padding: 6px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .btn-set-commander:hover {
+      background-color: var(--commander-accent);
+      color: #121212;
     }
 
     .empty-state {
@@ -305,7 +348,7 @@
       filter: brightness(1.15);
     }
 
-    /* Right Sidebar (Decklist) */
+    /* Right Sidebar (Commander & Decklist) */
     aside {
       width: 320px;
       background-color: var(--bg-panel);
@@ -316,12 +359,70 @@
       z-index: 60;
     }
 
+    /* Fixed Commander Section (Above Current Deck, immune to scrolling) */
+    .commander-section {
+      padding: 14px 15px;
+      border-bottom: 1px solid var(--border-color);
+      background-color: #171717;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .commander-section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .commander-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .btn-choose-commander {
+      width: 100%;
+      background-color: #242424;
+      border: 1px dashed var(--commander-accent);
+      color: #f1c40f;
+      padding: 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+      text-align: center;
+      transition: background-color 0.15s ease;
+    }
+
+    .btn-choose-commander:hover, .btn-choose-commander.active {
+      background-color: rgba(212, 136, 6, 0.15);
+    }
+
+    .btn-change-commander {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      text-decoration: underline;
+      font-size: 11px;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .btn-change-commander:hover {
+      color: #f1c40f;
+    }
+
     .deck-header {
       padding: 15px;
       border-bottom: 1px solid var(--border-color);
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-shrink: 0;
     }
 
     .deck-list {
@@ -339,6 +440,7 @@
       display: flex;
       justify-content: flex-end;
       background-color: #1a1a1a;
+      flex-shrink: 0;
     }
 
     .btn-recently-removed {
@@ -376,6 +478,15 @@
 
     .deck-entry:hover {
       border-color: var(--accent);
+    }
+
+    .deck-entry.commander-entry {
+      border-color: rgba(212, 136, 6, 0.4);
+      background-color: #211c14;
+    }
+
+    .deck-entry.commander-entry:hover {
+      border-color: var(--commander-accent);
     }
 
     .deck-entry-content {
@@ -441,6 +552,7 @@
       border-top: 1px solid var(--border-color);
       display: flex;
       gap: 10px;
+      flex-shrink: 0;
     }
 
     .btn-export {
@@ -492,6 +604,10 @@
 <body>
 
   <header>
+    <div class="search-mode-bar">
+      <span>Search Engine Pool: <strong id="search-mode-label" class="search-mode-badge" style="color: var(--accent);">Pre-FIRE (Ravnica Allegiance &amp; Prior)</strong></span>
+    </div>
+
     <div class="search-inputs">
       <div class="input-group">
         <label for="search-name">Card Name</label>
@@ -547,6 +663,15 @@
     </div>
 
     <aside>
+      <!-- Fixed Commander Section -->
+      <div class="commander-section" id="commander-section">
+        <div class="commander-section-header">
+          <span class="commander-label">Commander</span>
+          <button type="button" class="btn-change-commander" id="btn-change-commander" style="display: none;">Change Commander?</button>
+        </div>
+        <div id="commander-container"></div>
+      </div>
+
       <div class="deck-header">
         <h3>Current Deck</h3>
         <span id="deck-count" style="color: var(--text-muted); font-size: 13px;">0 Cards</span>
@@ -618,6 +743,19 @@
       }
     });
 
+    let rawCommander = JSON.parse(localStorage.getItem('prefire_commander') || 'null');
+    let commander = null;
+    if (rawCommander && rawCommander.name) {
+      commander = {
+        name: rawCommander.name,
+        faces: rawCommander.faces || (rawCommander.img ? [rawCommander.img] : []),
+        mana_cost: rawCommander.mana_cost || '',
+        cmc: typeof rawCommander.cmc === 'number' ? rawCommander.cmc : parseCmcFromManaCost(rawCommander.mana_cost)
+      };
+    }
+
+    let isCommanderSearchMode = false;
+
     let rawRemoved = JSON.parse(localStorage.getItem('prefire_removed') || '[]');
     let recentlyRemoved = rawRemoved.map(item => {
       if (item.faces && Array.isArray(item.faces)) {
@@ -640,6 +778,26 @@
     const removedPanel = document.getElementById('recently-removed-panel');
 
     let currentPreview = { name: '', faces: [], faceIndex: 0 };
+
+    function setCommanderSearchMode(active) {
+      isCommanderSearchMode = active;
+      const modeLabel = document.getElementById('search-mode-label');
+      const searchBtn = document.getElementById('btn-search');
+
+      if (isCommanderSearchMode) {
+        modeLabel.textContent = 'All Legal Commanders (Up to current date)';
+        modeLabel.style.color = 'var(--commander-accent)';
+        searchBtn.textContent = 'Search Commanders';
+        searchBtn.classList.add('commander-mode');
+        document.getElementById('empty-state').textContent = 'Searching for legal commanders... Enter terms or click Search Commanders.';
+      } else {
+        modeLabel.textContent = 'Pre-FIRE (Ravnica Allegiance & Prior)';
+        modeLabel.style.color = 'var(--accent)';
+        searchBtn.textContent = 'Search Cards';
+        searchBtn.classList.remove('commander-mode');
+      }
+      renderCommander();
+    }
 
     // Toggle Recently Removed panel visibility
     document.getElementById('btn-toggle-removed').addEventListener('click', () => {
@@ -710,7 +868,15 @@
       const hasColorless = activeToggles.includes('C');
       const matchAllColors = document.getElementById('match-all-colors').checked;
 
-      let queryParts = ['date<2019-05-03', 'f:commander'];
+      let queryParts = [];
+
+      if (isCommanderSearchMode) {
+        // Legal commanders up to current date (including Legendary Vehicles)
+        queryParts.push('(is:commander or (t:legendary t:vehicle))', 'f:commander');
+      } else {
+        // Pre-FIRE format strictly Ravnica Allegiance (RNA) and prior
+        queryParts.push('date<=rna', 'f:commander');
+      }
 
       if (name) queryParts.push(`name:"${name}"`);
       if (supertype) queryParts.push(`t:"${supertype}"`);
@@ -724,10 +890,8 @@
         } else if (colored.length > 0) {
           const colStr = colored.join('').toLowerCase();
           if (matchAllColors) {
-            // Must contain all selected colors in identity and not exceed the selected pool
             queryParts.push(`id>=${colStr} id<=${colStr}`);
           } else {
-            // Can contain any of the selected colors (subset)
             if (!hasColorless) {
               queryParts.push(`id<=${colStr} -id:c`);
             } else {
@@ -742,7 +906,9 @@
 
       resultsGrid.innerHTML = '';
       emptyState.style.display = 'block';
-      emptyState.textContent = 'Searching Scryfall database...';
+      emptyState.textContent = isCommanderSearchMode 
+        ? 'Searching legal commanders...' 
+        : 'Searching Scryfall database (Ravnica Allegiance & prior)...';
 
       const url = `https://api.scryfall.com/cards/search?q=${encodeURIComponent(queryParts.join(' '))}&unique=cards&order=name`;
 
@@ -751,7 +917,9 @@
         const data = await response.json();
 
         if (response.status === 404 || !data.data || data.data.length === 0) {
-          emptyState.textContent = 'No matching pre-FIRE cards found.';
+          emptyState.textContent = isCommanderSearchMode 
+            ? 'No matching legal commanders found.' 
+            : 'No matching pre-FIRE cards found.';
           return;
         }
 
@@ -811,16 +979,103 @@
         const actionWrap = document.createElement('div');
         actionWrap.className = 'card-actions';
 
-        const addBtn = document.createElement('button');
-        addBtn.className = 'btn-add';
-        addBtn.textContent = '+ Add to Deck';
-        addBtn.onclick = () => addToDeck(card.name, faces, manaCost, cmc);
+        if (isCommanderSearchMode) {
+          const selectCmdrBtn = document.createElement('button');
+          selectCmdrBtn.className = 'btn-set-commander';
+          selectCmdrBtn.textContent = '★ Select Commander';
+          selectCmdrBtn.onclick = () => selectCommander(card.name, faces, manaCost, cmc);
+          actionWrap.appendChild(selectCmdrBtn);
+        } else {
+          const addBtn = document.createElement('button');
+          addBtn.className = 'btn-add';
+          addBtn.textContent = '+ Add to Deck';
+          addBtn.onclick = () => addToDeck(card.name, faces, manaCost, cmc);
+          actionWrap.appendChild(addBtn);
+        }
 
-        actionWrap.appendChild(addBtn);
         cardItem.appendChild(img);
         cardItem.appendChild(actionWrap);
         resultsGrid.appendChild(cardItem);
       });
+    }
+
+    function selectCommander(name, faces, manaCost, cmc) {
+      commander = {
+        name,
+        faces: faces || [],
+        mana_cost: manaCost || '',
+        cmc: (typeof cmc === 'number') ? cmc : parseCmcFromManaCost(manaCost)
+      };
+      localStorage.setItem('prefire_commander', JSON.stringify(commander));
+
+      setCommanderSearchMode(false);
+
+      const resultsGrid = document.getElementById('results-grid');
+      const emptyState = document.getElementById('empty-state');
+      resultsGrid.innerHTML = '';
+      emptyState.style.display = 'block';
+      emptyState.textContent = `Commander set to "${name}". Search engine restored to pre-FIRE pool (Ravnica Allegiance & prior).`;
+
+      renderCommander();
+      saveAndRenderDeck();
+    }
+
+    function renderCommander() {
+      const container = document.getElementById('commander-container');
+      const changeBtn = document.getElementById('btn-change-commander');
+      container.innerHTML = '';
+
+      if (!commander) {
+        changeBtn.style.display = 'none';
+
+        const chooseBtn = document.createElement('button');
+        chooseBtn.type = 'button';
+        chooseBtn.className = 'btn-choose-commander' + (isCommanderSearchMode ? ' active' : '');
+        chooseBtn.textContent = isCommanderSearchMode ? 'Selecting Commander (Search Active)' : 'Choose a Commander';
+        chooseBtn.onclick = () => {
+          setCommanderSearchMode(true);
+          executeSearch();
+        };
+        container.appendChild(chooseBtn);
+        return;
+      }
+
+      changeBtn.style.display = 'inline-block';
+      changeBtn.onclick = () => {
+        setCommanderSearchMode(true);
+        executeSearch();
+      };
+
+      const row = document.createElement('div');
+      row.className = 'deck-entry commander-entry';
+      row.dataset.cardName = commander.name;
+
+      row.addEventListener('mouseenter', () => showPreview(row, commander.name, commander.faces));
+      row.addEventListener('mouseleave', hidePreview);
+
+      row.addEventListener('click', () => {
+        flipCard(commander.name, row);
+      });
+
+      const contentWrap = document.createElement('div');
+      contentWrap.className = 'deck-entry-content';
+
+      const nameSpan = document.createElement('span');
+      nameSpan.className = 'deck-entry-name';
+      nameSpan.textContent = commander.name;
+      nameSpan.title = commander.name;
+
+      const manaSpan = createManaCostElement(commander.mana_cost);
+
+      contentWrap.appendChild(nameSpan);
+      contentWrap.appendChild(manaSpan);
+      row.appendChild(contentWrap);
+
+      container.appendChild(row);
+
+      if (!commander.mana_cost || typeof commander.cmc !== 'number') {
+        ensureCardData(commander.name, commander);
+      }
     }
 
     function addToDeck(name, faces, manaCost, cmc) {
@@ -919,6 +1174,10 @@
           }
 
           if (updated) {
+            if (commander && commander.name === name) {
+              localStorage.setItem('prefire_commander', JSON.stringify(commander));
+              renderCommander();
+            }
             if (deck[name]) {
               saveAndRenderDeck();
             }
@@ -941,7 +1200,7 @@
     function showPreview(targetEl, name, faces) {
       let cardFaces = (faces && faces.length > 0)
         ? faces
-        : (deck[name]?.faces?.length > 0 ? deck[name].faces : []);
+        : (deck[name]?.faces?.length > 0 ? deck[name].faces : (commander?.name === name ? commander.faces : []));
 
       const resolvedFaces = (cardFaces && cardFaces.length > 0)
         ? cardFaces
@@ -958,7 +1217,8 @@
       previewEl.style.display = 'block';
 
       if (resolvedFaces.length <= 1) {
-        ensureCardData(name, deck[name] || recentlyRemoved.find(c => c.name === name)).then(updated => {
+        const ref = (commander && commander.name === name) ? commander : (deck[name] || recentlyRemoved.find(c => c.name === name));
+        ensureCardData(name, ref).then(updated => {
           if (currentPreview.name === name && updated.length > 1) {
             currentPreview.faces = updated;
           }
@@ -967,7 +1227,7 @@
     }
 
     async function flipCard(name, targetEl) {
-      let cardRef = deck[name] || recentlyRemoved.find(c => c.name === name);
+      let cardRef = (commander && commander.name === name) ? commander : (deck[name] || recentlyRemoved.find(c => c.name === name));
       let cardFaces = (cardRef && cardRef.faces && cardRef.faces.length > 0) ? cardRef.faces : currentPreview.faces;
 
       if (!cardFaces || cardFaces.length <= 1) {
@@ -1081,7 +1341,7 @@
 
       if (cardNames.length === 0) {
         deckListEl.innerHTML = '<div style="color: var(--text-muted); font-size: 13px; text-align: center; margin-top: 30px;">Deck is empty</div>';
-        countEl.textContent = '0 Cards';
+        countEl.textContent = commander ? '0 Cards (+1 Commander)' : '0 Cards';
         return;
       }
 
@@ -1145,15 +1405,28 @@
         }
       });
 
-      countEl.textContent = `${totalCards} Card${totalCards === 1 ? '' : 's'}`;
+      const cmdrLabel = commander ? ' (+1 Commander)' : '';
+      countEl.textContent = `${totalCards} Card${totalCards === 1 ? '' : 's'}${cmdrLabel}`;
     }
 
-    // Export deck as plaintext list to clipboard sorted by mana value then name
+    // Export deck as plaintext list to clipboard
     document.getElementById('btn-export').addEventListener('click', () => {
       const cardNames = getSortedCardNames();
-      if (cardNames.length === 0) return;
+      if (!commander && cardNames.length === 0) return;
 
-      const exportText = cardNames.map(name => `${deck[name].count} ${name}`).join('\n');
+      let exportLines = [];
+      if (commander && commander.name) {
+        exportLines.push(`// Commander`);
+        exportLines.push(`1 ${commander.name}`);
+        exportLines.push('');
+        exportLines.push('// Deck');
+      }
+
+      cardNames.forEach(name => {
+        exportLines.push(`${deck[name].count} ${name}`);
+      });
+
+      const exportText = exportLines.join('\n');
       navigator.clipboard.writeText(exportText).then(() => {
         const btn = document.getElementById('btn-export');
         const originalText = btn.textContent;
@@ -1179,7 +1452,8 @@
       }
     });
 
-    // Initialize sidebar and removed list from stored state
+    // Initialize UI
+    renderCommander();
     saveAndRenderDeck();
     renderRecentlyRemoved();
   </script>
