@@ -1,0 +1,61 @@
+name: Update EDHREC Caches
+
+on:
+  schedule:
+    # Runs automatically on the 1st of every month at midnight UTC
+    - cron: '0 0 1 * *'
+  # Allows you to trigger the job manually anytime from the GitHub website
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  run-scrapers:
+    runs-on: windows-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Run Single-Commander Cache Generator
+        shell: pwsh
+        run: |
+          ./generate-cache.ps1
+          # Minify and strip empty entries
+          $data = Get-Content .\edhrec-prefire-cache.json -Raw -Encoding UTF8 | ConvertFrom-Json
+          $filtered = [ordered]@{}
+          foreach ($prop in $data.PSObject.Properties) {
+              if ($prop.Value.Count -gt 0) {
+                  $filtered[$prop.Name] = $prop.Value
+              }
+          }
+          $filtered | ConvertTo-Json -Compress | Set-Content .\edhrec-prefire-cache.json -Encoding UTF8
+
+      - name: Run Partner Cache Generator
+        shell: pwsh
+        run: |
+          ./generate-partners-cache.ps1
+          # Minify and strip empty entries
+          $data = Get-Content .\partners.json -Raw -Encoding UTF8 | ConvertFrom-Json
+          $filtered = [ordered]@{}
+          foreach ($prop in $data.PSObject.Properties) {
+              if ($prop.Value.Count -gt 0) {
+                  $filtered[$prop.Name] = $prop.Value
+              }
+          }
+          $filtered | ConvertTo-Json -Compress | Set-Content .\partners.json -Encoding UTF8
+
+      - name: Commit and push changes
+        shell: pwsh
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git add edhrec-prefire-cache.json partners.json
+          $status = git status --porcelain
+          if ($status) {
+              git commit -m "Auto-update commander & partner recommendation caches"
+              git push origin main
+          } else {
+              Write-Host "No changes detected. Skipping commit."
+          }
