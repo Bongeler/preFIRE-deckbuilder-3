@@ -22,6 +22,7 @@
       --cyan-btn-hover: #26c6da;
       --red-btn: #c62828;
       --red-btn-hover: #d32f2f;
+      --notice-green: #2ecc71;
     }
 
     * {
@@ -67,6 +68,19 @@
       letter-spacing: 0.5px;
       text-transform: uppercase;
       font-size: 11px;
+    }
+
+    /* Green notice container around the commander pool selector */
+    #cmdr-pool-toggle-group {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      border: 2px solid var(--notice-green);
+      background-color: rgba(46, 204, 113, 0.08);
+      border-radius: 8px;
+      padding: 4px 10px;
+      box-shadow: 0 0 10px rgba(46, 204, 113, 0.25);
     }
 
     .cmdr-toggle-pill-group {
@@ -230,7 +244,6 @@
       border-color: var(--accent);
     }
 
-    /* Cyan EDHREC Suggestions Button */
     .btn-edhrec-toggle {
       background-color: var(--cyan-btn);
       color: #121212;
@@ -719,7 +732,7 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      flex: 1;
+      flex-1;
       min-width: 0;
     }
 
@@ -966,8 +979,8 @@
         <span>Pool:</span>
         <strong id="search-mode-label" class="search-mode-badge" style="color: var(--accent);">Pre-FIRE (Ravnica Allegiance &amp; Prior)</strong>
       </div>
-      <div id="cmdr-pool-toggle-group" style="display: none; align-items: center; gap: 6px; flex-wrap: wrap;">
-        <span style="font-size: 11px; text-transform: uppercase; color: var(--text-muted); font-weight: 600;">Pool:</span>
+      <div id="cmdr-pool-toggle-group">
+        <span style="font-size: 11px; text-transform: uppercase; color: var(--notice-green); font-weight: 700; letter-spacing: 0.5px;">COMMANDER POOL:</span>
         <div class="cmdr-toggle-pill-group">
           <button type="button" class="cmdr-pool-btn active" data-pool="all">All Legal</button>
           <button type="button" class="cmdr-pool-btn" data-pool="prefire">Pre-FIRE</button>
