@@ -151,10 +151,21 @@ for ($i = 0; $i -lt $charSelect.Count; $i++) {
     }
 }
 
-# Combine Background Commander + Background
+# Combine Background Commander + Background (CREATURE MUST BE FIRST)
 foreach ($c in $backgroundCmdrs) {
     foreach ($b in $backgrounds) {
-        Add-Pair $c.name $b.name
+        $slugC = Get-EdhrecSlug $c.name
+        $slugB = Get-EdhrecSlug $b.name
+        $comboKey = "$slugC-$slugB"
+
+        if (-not $pairSet.Contains($comboKey)) {
+            [void]$pairSet.Add($comboKey)
+            $pairList.Add([pscustomobject]@{
+                Key   = $comboKey
+                NameA = $c.name
+                NameB = $b.name
+            })
+        }
     }
 }
 
