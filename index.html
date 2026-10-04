@@ -981,6 +981,7 @@
           <select id="search-sort" class="sort-select">
             <option value="cmc" selected>Mana Value</option>
             <option value="name">Name</option>
+            <option value="edhrec_cmdr">EDHREC (Commander Recs)</option>
           </select>
         </div>
       </div>
@@ -1072,6 +1073,22 @@
       document.getElementById('search-subtype').value = '';
       document.getElementById('search-text').value = '';
     }
+
+    let prefireNamesSet = new Set();
+
+    async function loadPrefireNames() {
+      try {
+        const res = await fetch('prefire-names.json');
+        if (res.ok) {
+          const data = await res.json();
+          const names = Array.isArray(data) ? data : Object.keys(data);
+          prefireNamesSet = new Set(names.map(n => n.trim().toLowerCase()));
+        }
+      } catch (err) {
+        console.warn('Could not load prefire-names.json:', err);
+      }
+    }
+    loadPrefireNames();
 
     let rawDeck = JSON.parse(localStorage.getItem('prefire_deck') || '{}');
     let deck = {};
@@ -1422,12 +1439,205 @@
       return wrap;
     }
 
+    function formatEdhrecSlug(name) {
+      const front = name.split('//')[0].trim();
+      return front
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/['"’]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+    }
+
+    function getCommanderEdhrecSlug() {
+      if (commanders.length === 0) return null;
+      if (commanders.length === 1) {
+        return formatEdhrecSlug(commanders[0].name);
+      }
+      const slugs = commanders.map(c => formatEdhrecSlug(c.name)).sort();
+      return slugs.join('-');
+    }
+
+    async function fetchEdhrecJson(slug) {
+      const targetUrl = `https://json.edhrec.com/pages/commanders/${slug}.json`;
+      const proxies = [
+        `https://corsproxy.io/?url=${encodeURIComponent(targetUrl)}`,
+        `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`
+      ];
+
+      for (const proxyUrl of proxies) {
+        try {
+          const res = await fetch(proxyUrl);
+          if (res.ok) {
+            return await res.json();
+          }
+        } catch (e) {}
+      }
+      throw new Error('EDHREC data could not be retrieved via CORS proxy.');
+    }
+
+    function extractEdhrecCardNames(edhrecData) {
+      const cardlists = edhrecData?.container?.json_dict?.cardlist || edhrecData?.cardlist || [];
+      const seen = new Set();
+      const orderedNames = [];
+
+      cardlists.forEach(group => {
+        const cards = group.cardviews || [];
+        cards.forEach(c => {
+          if (c.name && !seen.has(c.name)) {
+            seen.add(c.name);
+            orderedNames.push(c.name);
+          }
+        });
+      });
+      return orderedNames;
+    }
+
+    async function executeEdhrecSearch() {
+      const resultsGrid = document.getElementById('results-grid');
+      const emptyState = document.getElementById('empty-state');
+
+      resultsGrid.innerHTML = '';
+      emptyState.style.display = 'block';
+
+      if (commanders.length === 0) {
+        emptyState.textContent = 'Please choose a commander first to load EDHREC recommendations.';
+        return;
+      }
+
+      if (prefireNamesSet.size === 0) {
+        await loadPrefireNames();
+        if (prefireNamesSet.size === 0) {
+          emptyState.textContent = 'prefire-names.json could not be loaded from repository root.';
+          return;
+        }
+      }
+
+      const slug = getCommanderEdhrecSlug();
+      emptyState.textContent = `Fetching EDHREC recommendations for ${commanders.map(c => c.name).join(' & ')}...`;
+
+      try {
+        const edhrecData = await fetchEdhrecJson(slug);
+        const allEdhrecNames = extractEdhrecCardNames(edhrecData);
+
+        if (allEdhrecNames.length === 0) {
+          emptyState.textContent = 'No recommendations found on EDHREC for this commander.';
+          return;
+        }
+
+        // In-memory zero-latency filter against prefire-names.json
+        const legalNames = allEdhrecNames.filter(name => {
+          const clean = name.trim().toLowerCase();
+          const frontFace = clean.split('//')[0].trim();
+          return prefireNamesSet.has(clean) || prefireNamesSet.has(frontFace);
+        });
+
+        if (legalNames.length === 0) {
+          emptyState.textContent = 'No Pre-FIRE legal cards found among this commander\'s EDHREC recommendations.';
+          return;
+        }
+
+        // Limit to Scryfall batch collection maximum of 75
+        const batch = legalNames.slice(0, 75);
+        emptyState.textContent = `Loading ${batch.length} Pre-FIRE cards from Scryfall...`;
+
+        const scryfallRes = await fetch('https://api.scryfall.com/cards/collection', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            identifiers: batch.map(n => ({ name: n }))
+          })
+        });
+
+        if (!scryfallRes.ok) {
+          emptyState.textContent = 'Failed to load card objects from Scryfall collection endpoint.';
+          return;
+        }
+
+        const scryfallData = await scryfallRes.json();
+        const cards = scryfallData.data || [];
+
+        // Preserve EDHREC synergy ranking order
+        const orderMap = new Map(batch.map((n, i) => [n.toLowerCase(), i]));
+        cards.sort((a, b) => {
+          const idxA = orderMap.get(a.name.toLowerCase()) ?? orderMap.get(a.name.split(' // ')[0].toLowerCase()) ?? 999;
+          const idxB = orderMap.get(b.name.toLowerCase()) ?? orderMap.get(b.name.split(' // ')[0].toLowerCase()) ?? 999;
+          return idxA - idxB;
+        });
+
+        // Apply any active user input filters locally
+        const filterName = document.getElementById('search-name').value.trim().toLowerCase();
+        const filterSupertype = document.getElementById('search-supertype').value.trim().toLowerCase();
+        const filterSubtype = document.getElementById('search-subtype').value.trim().toLowerCase();
+        const filterText = document.getElementById('search-text').value.trim().toLowerCase();
+
+        const activeToggles = Array.from(document.querySelectorAll('.color-toggle.active')).map(btn => btn.dataset.color);
+        const colored = activeToggles.filter(c => c !== 'C');
+        const hasColorless = activeToggles.includes('C');
+        const matchAllColors = document.getElementById('match-all-colors').checked;
+
+        const filteredCards = cards.filter(card => {
+          if (filterName && !card.name.toLowerCase().includes(filterName)) return false;
+
+          const typeLine = (card.type_line || (card.card_faces ? card.card_faces.map(f => f.type_line).join(' ') : '')).toLowerCase();
+          if (filterSupertype && !typeLine.includes(filterSupertype)) return false;
+          if (filterSubtype && !typeLine.includes(filterSubtype)) return false;
+
+          if (filterText) {
+            const terms = filterText.match(/"[^"]+"|\S+/g) || [];
+            const fullOracle = (card.oracle_text || (card.card_faces ? card.card_faces.map(f => f.oracle_text).join(' ') : '')).toLowerCase();
+            const matchesAll = terms.every(term => {
+              const clean = term.replace(/^"|"$/g, '').toLowerCase();
+              return fullOracle.includes(clean);
+            });
+            if (!matchesAll) return false;
+          }
+
+          if (activeToggles.length > 0) {
+            const cardId = card.color_identity || [];
+            if (activeToggles.length === 1 && hasColorless) {
+              if (cardId.length > 0) return false;
+            } else if (colored.length > 0) {
+              if (matchAllColors) {
+                const hasAll = colored.every(c => cardId.includes(c));
+                const hasNoExtra = cardId.every(c => colored.includes(c));
+                if (!hasAll || !hasNoExtra) return false;
+              } else {
+                const subset = cardId.every(c => colored.includes(c));
+                if (!subset) return false;
+                if (!hasColorless && cardId.length === 0) return false;
+              }
+            }
+          }
+          return true;
+        });
+
+        if (filteredCards.length === 0) {
+          emptyState.textContent = 'No EDHREC Pre-FIRE recommendations match the specified search filters.';
+          return;
+        }
+
+        emptyState.style.display = 'none';
+        renderResults(filteredCards);
+
+      } catch (err) {
+        emptyState.textContent = `Error loading EDHREC recommendations: ${err.message}`;
+      }
+    }
+
     async function executeSearch() {
+      const sortOrder = searchSortSelect.value || 'cmc';
+
+      if (sortOrder === 'edhrec_cmdr' && !isCommanderSearchMode) {
+        await executeEdhrecSearch();
+        return;
+      }
+
       const name = document.getElementById('search-name').value.trim();
       const supertype = document.getElementById('search-supertype').value.trim();
       const subtype = document.getElementById('search-subtype').value.trim();
       const text = document.getElementById('search-text').value.trim();
-      const sortOrder = searchSortSelect.value || 'cmc';
 
       const activeToggles = Array.from(document.querySelectorAll('.color-toggle.active')).map(btn => btn.dataset.color);
       const colored = activeToggles.filter(c => c !== 'C');
@@ -1498,7 +1708,8 @@
         emptyState.textContent = 'Searching Scryfall database (Ravnica Allegiance & prior)...';
       }
 
-      const url = `https://api.scryfall.com/cards/search?q=${encodeURIComponent(queryParts.join(' '))}&unique=cards&order=${sortOrder}&dir=asc`;
+      const effectiveSort = (sortOrder === 'edhrec_cmdr') ? 'cmc' : sortOrder;
+      const url = `https://api.scryfall.com/cards/search?q=${encodeURIComponent(queryParts.join(' '))}&unique=cards&order=${effectiveSort}&dir=asc`;
 
       try {
         const response = await fetch(url);
@@ -1868,6 +2079,7 @@
           setCommanderSearchMode(false);
           const resultsGrid = document.getElementById('results-grid');
           const emptyState = document.getElementById('empty-state');
+          resultsGrid.style.display = 'grid';
           resultsGrid.innerHTML = '';
           emptyState.style.display = 'block';
           emptyState.textContent = 'Search closed. Search engine restored to pre-FIRE pool (Ravnica Allegiance & prior).';
@@ -1895,6 +2107,7 @@
             setCommanderSearchMode(false);
             const resultsGrid = document.getElementById('results-grid');
             const emptyState = document.getElementById('empty-state');
+            resultsGrid.style.display = 'grid';
             resultsGrid.innerHTML = '';
             emptyState.style.display = 'block';
             emptyState.textContent = 'Search closed. Search engine restored to pre-FIRE pool (Ravnica Allegiance & prior).';
