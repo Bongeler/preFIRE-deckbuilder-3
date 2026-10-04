@@ -82,12 +82,14 @@
       justify-content: space-between;
       align-items: center;
       gap: 15px;
+      flex-wrap: wrap;
     }
 
     .color-toggles {
       display: flex;
       gap: 6px;
       align-items: center;
+      flex-wrap: wrap;
     }
 
     .color-toggle {
@@ -116,6 +118,24 @@
     .color-toggle[data-color="R"].active { background-color: #d32f2f; }
     .color-toggle[data-color="G"].active { background-color: #2e7d32; }
     .color-toggle[data-color="C"].active { background-color: #616161; }
+
+    .all-colors-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: 10px;
+      font-size: 13px;
+      color: var(--text-main);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .all-colors-label input[type="checkbox"] {
+      cursor: pointer;
+      width: 15px;
+      height: 15px;
+      accent-color: var(--accent);
+    }
 
     .btn-search {
       background-color: var(--accent);
@@ -499,6 +519,10 @@
         <button type="button" class="color-toggle" data-color="R">R</button>
         <button type="button" class="color-toggle" data-color="G">G</button>
         <button type="button" class="color-toggle" data-color="C">C</button>
+        <label class="all-colors-label">
+          <input type="checkbox" id="match-all-colors">
+          All colors selected
+        </label>
       </div>
       <button type="button" class="btn-search" id="btn-search">Search Cards</button>
     </div>
@@ -684,6 +708,7 @@
       const activeToggles = Array.from(document.querySelectorAll('.color-toggle.active')).map(btn => btn.dataset.color);
       const colored = activeToggles.filter(c => c !== 'C');
       const hasColorless = activeToggles.includes('C');
+      const matchAllColors = document.getElementById('match-all-colors').checked;
 
       let queryParts = ['date<2019-05-03', 'f:commander'];
 
@@ -692,13 +717,23 @@
       if (subtype) queryParts.push(`t:"${subtype}"`);
       if (text) queryParts.push(`o:"${text}"`);
 
+      // Color constraints using Color Identity (id)
       if (activeToggles.length > 0) {
         if (activeToggles.length === 1 && hasColorless) {
-          queryParts.push('c:c');
-        } else if (colored.length > 0 && !hasColorless) {
-          queryParts.push(`c<=${colored.join('').toLowerCase()} -c:c`);
-        } else if (colored.length > 0 && hasColorless) {
-          queryParts.push(`c<=${colored.join('').toLowerCase()}`);
+          queryParts.push('id:c');
+        } else if (colored.length > 0) {
+          const colStr = colored.join('').toLowerCase();
+          if (matchAllColors) {
+            // Must contain all selected colors in identity and not exceed the selected pool
+            queryParts.push(`id>=${colStr} id<=${colStr}`);
+          } else {
+            // Can contain any of the selected colors (subset)
+            if (!hasColorless) {
+              queryParts.push(`id<=${colStr} -id:c`);
+            } else {
+              queryParts.push(`id<=${colStr}`);
+            }
+          }
         }
       }
 
