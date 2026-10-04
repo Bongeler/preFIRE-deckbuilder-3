@@ -18,6 +18,10 @@
       --commander-accent-hover: #e09612;
       --seafoam-btn: #2eaf8a;
       --seafoam-btn-hover: #38c59c;
+      --cyan-btn: #00bcd4;
+      --cyan-btn-hover: #26c6da;
+      --red-btn: #c62828;
+      --red-btn-hover: #d32f2f;
     }
 
     * {
@@ -199,7 +203,8 @@
     .sort-control {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
     .sort-control label {
@@ -223,6 +228,33 @@
 
     .sort-select:focus {
       border-color: var(--accent);
+    }
+
+    /* Cyan EDHREC Suggestions Button */
+    .btn-edhrec-toggle {
+      background-color: var(--cyan-btn);
+      color: #121212;
+      border: none;
+      padding: 7px 14px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 12px;
+      transition: background-color 0.15s ease, color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn-edhrec-toggle:hover {
+      background-color: var(--cyan-btn-hover);
+    }
+
+    .btn-edhrec-toggle.open {
+      background-color: var(--red-btn);
+      color: #ffffff;
+    }
+
+    .btn-edhrec-toggle.open:hover {
+      background-color: var(--red-btn-hover);
     }
 
     .search-btn-wrap {
@@ -981,8 +1013,8 @@
           <select id="search-sort" class="sort-select">
             <option value="cmc" selected>Mana Value</option>
             <option value="name">Name</option>
-            <option value="edhrec_cmdr">EDHREC (Commander Recs)</option>
           </select>
+          <button type="button" class="btn-edhrec-toggle" id="btn-edhrec-toggle">EDHREC Suggestions</button>
         </div>
       </div>
       <div class="search-btn-wrap">
@@ -1077,6 +1109,7 @@
     let prefireNamesSet = new Set();
     let edhrecCache = {};
     let partnersCache = {};
+    let isShowingEdhrec = false;
 
     async function loadPrefireNames() {
       try {
@@ -1201,6 +1234,7 @@
     const tabBtnDeck = document.getElementById('tab-btn-deck');
     const btnRandomCmdr = document.getElementById('btn-random-cmdr');
     const searchSortSelect = document.getElementById('search-sort');
+    const btnEdhrecToggle = document.getElementById('btn-edhrec-toggle');
 
     let currentPreview = { name: '', faces: [], faceIndex: 0 };
 
@@ -1243,6 +1277,38 @@
 
     document.getElementById('btn-close-removed-mobile').addEventListener('click', () => {
       setRecentlyRemovedOpen(false);
+    });
+
+    function setEdhrecButtonState(isOpen) {
+      isShowingEdhrec = isOpen;
+      if (isOpen) {
+        btnEdhrecToggle.classList.add('open');
+        btnEdhrecToggle.textContent = 'Close';
+      } else {
+        btnEdhrecToggle.classList.remove('open');
+        btnEdhrecToggle.textContent = 'EDHREC Suggestions';
+      }
+    }
+
+    btnEdhrecToggle.addEventListener('click', () => {
+      if (isShowingEdhrec) {
+        setEdhrecButtonState(false);
+        const resultsGrid = document.getElementById('results-grid');
+        const emptyState = document.getElementById('empty-state');
+        resultsGrid.innerHTML = '';
+        emptyState.style.display = 'block';
+        emptyState.textContent = 'Closed EDHREC suggestions. Enter terms above and click Search.';
+      } else {
+        if (commanders.length === 0) {
+          alert('Please choose a commander first to view EDHREC recommendations.');
+          return;
+        }
+        setEdhrecButtonState(true);
+        executeEdhrecSearch();
+      }
+      if (window.innerWidth <= 768) {
+        tabBtnSearch.click();
+      }
     });
 
     function detectPartner(card) {
@@ -1404,14 +1470,22 @@
     document.querySelectorAll('.color-toggle').forEach(button => {
       button.addEventListener('click', () => {
         button.classList.toggle('active');
+        if (isShowingEdhrec) {
+          executeEdhrecSearch();
+        }
       });
     });
 
     searchSortSelect.addEventListener('change', () => {
-      executeSearch();
+      if (isShowingEdhrec) {
+        executeEdhrecSearch();
+      } else {
+        executeSearch();
+      }
     });
 
     document.getElementById('btn-search').addEventListener('click', () => {
+      setEdhrecButtonState(false);
       executeSearch();
       if (window.innerWidth <= 768) {
         tabBtnSearch.click();
@@ -1419,6 +1493,7 @@
     });
 
     btnRandomCmdr.addEventListener('click', () => {
+      setEdhrecButtonState(false);
       executeRandomCommander();
       if (window.innerWidth <= 768) {
         tabBtnSearch.click();
@@ -1428,7 +1503,11 @@
     document.querySelectorAll('.search-inputs input').forEach(input => {
       input.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
-          executeSearch();
+          if (isShowingEdhrec) {
+            executeEdhrecSearch();
+          } else {
+            executeSearch();
+          }
           if (window.innerWidth <= 768) {
             tabBtnSearch.click();
           }
@@ -1564,12 +1643,17 @@
         const scryfallData = await scryfallRes.json();
         const cards = scryfallData.data || [];
 
-        const orderMap = new Map(batch.map((n, i) => [n.toLowerCase(), i]));
-        cards.sort((a, b) => {
-          const idxA = orderMap.get(a.name.toLowerCase()) ?? orderMap.get(a.name.split(' // ')[0].toLowerCase()) ?? 999;
-          const idxB = orderMap.get(b.name.toLowerCase()) ?? orderMap.get(b.name.split(' // ')[0].toLowerCase()) ?? 999;
-          return idxA - idxB;
-        });
+        const sortChoice = searchSortSelect.value || 'cmc';
+        if (sortChoice === 'name') {
+          cards.sort((a, b) => a.name.localeCompare(b.name));
+        } else {
+          const orderMap = new Map(batch.map((n, i) => [n.toLowerCase(), i]));
+          cards.sort((a, b) => {
+            const idxA = orderMap.get(a.name.toLowerCase()) ?? orderMap.get(a.name.split(' // ')[0].toLowerCase()) ?? 999;
+            const idxB = orderMap.get(b.name.toLowerCase()) ?? orderMap.get(b.name.split(' // ')[0].toLowerCase()) ?? 999;
+            return idxA - idxB;
+          });
+        }
 
         const filterName = document.getElementById('search-name').value.trim().toLowerCase();
         const filterSupertype = document.getElementById('search-supertype').value.trim().toLowerCase();
@@ -1632,11 +1716,6 @@
 
     async function executeSearch() {
       const sortOrder = searchSortSelect.value || 'cmc';
-
-      if (sortOrder === 'edhrec_cmdr' && !isCommanderSearchMode) {
-        await executeEdhrecSearch();
-        return;
-      }
 
       const name = document.getElementById('search-name').value.trim();
       const supertype = document.getElementById('search-supertype').value.trim();
@@ -1712,8 +1791,7 @@
         emptyState.textContent = 'Searching Scryfall database (Ravnica Allegiance & prior)...';
       }
 
-      const effectiveSort = (sortOrder === 'edhrec_cmdr') ? 'cmc' : sortOrder;
-      const url = `https://api.scryfall.com/cards/search?q=${encodeURIComponent(queryParts.join(' '))}&unique=cards&order=${effectiveSort}&dir=asc`;
+      const url = `https://api.scryfall.com/cards/search?q=${encodeURIComponent(queryParts.join(' '))}&unique=cards&order=${sortOrder}&dir=asc`;
 
       try {
         const response = await fetch(url);
@@ -1990,6 +2068,7 @@
       localStorage.setItem('prefire_commanders', JSON.stringify(commanders));
 
       setCommanderSearchMode(false);
+      setEdhrecButtonState(false);
 
       const resultsGrid = document.getElementById('results-grid');
       const emptyState = document.getElementById('empty-state');
@@ -2014,6 +2093,7 @@
       localStorage.setItem('prefire_commanders', JSON.stringify(commanders));
 
       setCommanderSearchMode(false);
+      setEdhrecButtonState(false);
 
       const resultsGrid = document.getElementById('results-grid');
       const emptyState = document.getElementById('empty-state');
@@ -2029,6 +2109,7 @@
     function triggerPartnerSearchForExisting() {
       if (commanders.length !== 1 || !commanders[0].partnerInfo) return;
       clearSearchInputs();
+      setEdhrecButtonState(false);
       const partnerInfo = commanders[0].partnerInfo;
       isPartnerSearchMode = true;
       isCommanderSearchMode = true;
@@ -2090,6 +2171,7 @@
         } else {
           commanders = [];
           localStorage.removeItem('prefire_commanders');
+          setEdhrecButtonState(false);
           setCommanderSearchMode(true);
           executeSearch();
         }
