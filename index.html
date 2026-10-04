@@ -1626,26 +1626,42 @@
         const slug = formatEdhrecSlug(commanders[0].name);
         return edhrecCache[slug] || [];
       }
-     if (commanders.length === 2) {
-  const isB1 = commanders[0].type_line?.includes('Background') || commanders[0].partnerInfo?.type === 'Background';
-  const isB2 = commanders[1].type_line?.includes('Background') || commanders[1].partnerInfo?.type === 'Background';
+      if (commanders.length === 2) {
+        const c1 = commanders[0];
+        const c2 = commanders[1];
 
-  let comboKey;
-  if (isB2) {
-    comboKey = `${formatEdhrecSlug(commanders[0].name)}-${formatEdhrecSlug(commanders[1].name)}`;
-  } else if (isB1) {
-    comboKey = `${formatEdhrecSlug(commanders[1].name)}-${formatEdhrecSlug(commanders[0].name)}`;
-  } else {
-    const slugA = formatEdhrecSlug(commanders[0].name);
-    const slugB = formatEdhrecSlug(commanders[1].name);
-    comboKey = (slugA < slugB) ? `${slugA}-${slugB}` : `${slugB}-${slugA}`;
-  }
+        const t1 = (c1.type_line || '').toLowerCase();
+        const t2 = (c2.type_line || '').toLowerCase();
 
-  if (partnersCache[comboKey] && partnersCache[comboKey].length > 0) {
-    return partnersCache[comboKey];
-  }
-  return getCombinedPartnerRecs(commanders[0], commanders[1]);
-}
+        const slug1 = formatEdhrecSlug(c1.name);
+        const slug2 = formatEdhrecSlug(c2.name);
+
+        let comboKey;
+
+        // 1. Background pairing: Creature first, Background second
+        if (t2.includes('background') || c2.partnerInfo?.type === 'Background') {
+          comboKey = `${slug1}-${slug2}`;
+        } else if (t1.includes('background') || c1.partnerInfo?.type === 'Background') {
+          comboKey = `${slug2}-${slug1}`;
+        }
+        // 2. Doctor pairing: Time Lord Doctor first, Companion second
+        else if (t1.includes('doctor') && !t2.includes('doctor')) {
+          comboKey = `${slug1}-${slug2}`;
+        } else if (t2.includes('doctor') && !t1.includes('doctor')) {
+          comboKey = `${slug2}-${slug1}`;
+        }
+        // 3. All other generic pairings: Alphabetical
+        else {
+          comboKey = (slug1 < slug2) ? `${slug1}-${slug2}` : `${slug2}-${slug1}`;
+        }
+
+        if (partnersCache[comboKey] && partnersCache[comboKey].length > 0) {
+          return partnersCache[comboKey];
+        }
+        return getCombinedPartnerRecs(c1, c2);
+      }
+      return [];
+    }
 
     async function executeEdhrecSearch() {
       const resultsGrid = document.getElementById('results-grid');
