@@ -16,6 +16,8 @@
       --accent-hover: #4a8be5;
       --commander-accent: #d48806;
       --commander-accent-hover: #e09612;
+      --seafoam-btn: #2eaf8a;
+      --seafoam-btn-hover: #38c59c;
     }
 
     * {
@@ -187,6 +189,30 @@
       accent-color: var(--accent);
     }
 
+    .search-btn-wrap {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .btn-random-cmdr {
+      background-color: var(--seafoam-btn);
+      color: #121212;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 14px;
+      transition: background-color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn-random-cmdr:hover {
+      background-color: var(--seafoam-btn-hover);
+    }
+
     .btn-search {
       background-color: var(--accent);
       color: #ffffff;
@@ -230,6 +256,65 @@
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
       gap: 16px;
+    }
+
+    /* Centered Single Random Commander Stage */
+    .random-commander-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      max-width: 320px;
+      margin: 10px auto 30px auto;
+      gap: 14px;
+    }
+
+    .btn-randomize-again {
+      background-color: var(--seafoam-btn);
+      color: #121212;
+      border: none;
+      padding: 10px 24px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 14px;
+      box-shadow: 0 4px 14px rgba(46, 175, 138, 0.35);
+      transition: background-color 0.15s ease, transform 0.1s ease;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-randomize-again:hover {
+      background-color: var(--seafoam-btn-hover);
+      transform: translateY(-1px);
+    }
+
+    .featured-random-card {
+      width: 100%;
+      max-width: 300px;
+      background-color: var(--bg-panel);
+      border: 2px solid var(--commander-accent);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.75);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .featured-random-card img {
+      width: 100%;
+      height: auto;
+      display: block;
+      aspect-ratio: 488 / 680;
+      user-select: none;
+      background-color: #1a1a1a;
+    }
+
+    .featured-random-card .card-actions {
+      padding: 10px;
+      background-color: var(--bg-panel);
     }
 
     .card-item {
@@ -730,8 +815,12 @@
         font-size: 12px;
       }
 
-      .btn-search {
+      .search-btn-wrap {
         width: 100%;
+      }
+
+      .btn-search, .btn-random-cmdr {
+        flex: 1;
         text-align: center;
       }
 
@@ -835,7 +924,10 @@
           All colors selected
         </label>
       </div>
-      <button type="button" class="btn-search" id="btn-search">Search Cards</button>
+      <div class="search-btn-wrap">
+        <button type="button" class="btn-random-cmdr" id="btn-random-cmdr" style="display: none;">Random Commander?</button>
+        <button type="button" class="btn-search" id="btn-search">Search Cards</button>
+      </div>
     </div>
   </header>
 
@@ -993,6 +1085,7 @@
     const asideDeck = document.getElementById('aside-deck');
     const tabBtnSearch = document.getElementById('tab-btn-search');
     const tabBtnDeck = document.getElementById('tab-btn-deck');
+    const btnRandomCmdr = document.getElementById('btn-random-cmdr');
 
     let currentPreview = { name: '', faces: [], faceIndex: 0 };
 
@@ -1140,6 +1233,8 @@
         cmdrToggleGroup.style.display = isPartnerSearchMode ? 'none' : 'flex';
         searchBtn.textContent = isPartnerSearchMode ? 'Search Partners' : 'Search Commanders';
         searchBtn.classList.add('commander-mode');
+        btnRandomCmdr.style.display = 'inline-block';
+        btnRandomCmdr.textContent = isPartnerSearchMode ? 'Random Partner?' : 'Random Commander?';
         document.getElementById('empty-state').textContent = isPartnerSearchMode 
           ? `Searching for compatible partners (${activePartnerType})...` 
           : 'Searching for commanders... Enter terms or click Search Commanders.';
@@ -1147,6 +1242,7 @@
         cmdrToggleGroup.style.display = 'none';
         searchBtn.textContent = 'Search Cards';
         searchBtn.classList.remove('commander-mode');
+        btnRandomCmdr.style.display = 'none';
       }
       updateModeLabel();
       renderCommander();
@@ -1185,6 +1281,13 @@
 
     document.getElementById('btn-search').addEventListener('click', () => {
       executeSearch();
+      if (window.innerWidth <= 768) {
+        tabBtnSearch.click();
+      }
+    });
+
+    btnRandomCmdr.addEventListener('click', () => {
+      executeRandomCommander();
       if (window.innerWidth <= 768) {
         tabBtnSearch.click();
       }
@@ -1322,8 +1425,153 @@
       }
     }
 
+    async function executeRandomCommander() {
+      const activeToggles = Array.from(document.querySelectorAll('.color-toggle.active')).map(btn => btn.dataset.color);
+      const colored = activeToggles.filter(c => c !== 'C');
+      const hasColorless = activeToggles.includes('C');
+      const matchAllColors = document.getElementById('match-all-colors').checked;
+
+      let queryParts = [];
+
+      if (isPartnerSearchMode) {
+        queryParts.push(activePartnerQuery, 'f:commander');
+        if (commanderPoolMode === 'prefire' && !activePartnerQuery.startsWith('!')) {
+          queryParts.push('date<=rna');
+        }
+      } else if (isCommanderSearchMode) {
+        if (commanderPoolMode === 'prefire') {
+          queryParts.push('(is:commander or (t:legendary t:vehicle))', 'date<=rna', 'f:commander');
+        } else {
+          queryParts.push('(is:commander or (t:legendary t:vehicle))', 'f:commander');
+        }
+      }
+
+      if (activeToggles.length > 0) {
+        if (activeToggles.length === 1 && hasColorless) {
+          queryParts.push('id:c');
+        } else if (colored.length > 0) {
+          const colStr = colored.join('').toLowerCase();
+          if (matchAllColors) {
+            queryParts.push(`id>=${colStr} id<=${colStr}`);
+          } else {
+            if (!hasColorless) {
+              queryParts.push(`id<=${colStr} -id:c`);
+            } else {
+              queryParts.push(`id<=${colStr}`);
+            }
+          }
+        }
+      }
+
+      const resultsGrid = document.getElementById('results-grid');
+      const emptyState = document.getElementById('empty-state');
+
+      resultsGrid.innerHTML = '';
+      emptyState.style.display = 'block';
+      emptyState.textContent = 'Selecting a random commander...';
+
+      const randomUrl = `https://api.scryfall.com/cards/random?q=${encodeURIComponent(queryParts.join(' '))}`;
+
+      try {
+        const response = await fetch(randomUrl);
+        const card = await response.json();
+
+        if (response.status === 404 || !card || card.object !== 'card') {
+          emptyState.textContent = 'No matching commanders found for current filters.';
+          return;
+        }
+
+        if (!response.ok) {
+          emptyState.textContent = card.details || 'Error querying Scryfall API.';
+          return;
+        }
+
+        emptyState.style.display = 'none';
+        renderSingleRandomCommander(card);
+      } catch (err) {
+        emptyState.textContent = 'Network error. Please check your connection.';
+      }
+    }
+
+    function renderSingleRandomCommander(card) {
+      const resultsGrid = document.getElementById('results-grid');
+      resultsGrid.innerHTML = '';
+
+      let faces = [];
+      if (card.card_faces && card.card_faces.length > 1 && card.card_faces[0].image_uris) {
+        faces = card.card_faces.map(f => f.image_uris?.normal).filter(Boolean);
+      } else if (card.image_uris?.normal) {
+        faces = [card.image_uris.normal];
+      }
+      if (faces.length === 0) return;
+
+      let manaCost = card.mana_cost;
+      if (!manaCost && card.card_faces && card.card_faces.length > 0) {
+        manaCost = card.card_faces.map(f => f.mana_cost).filter(Boolean).join(' // ');
+      }
+      manaCost = manaCost || '';
+
+      const cmc = (typeof card.cmc === 'number') ? card.cmc : parseCmcFromManaCost(manaCost);
+
+      const stage = document.createElement('div');
+      stage.className = 'random-commander-stage';
+
+      const randomizeAgainBtn = document.createElement('button');
+      randomizeAgainBtn.type = 'button';
+      randomizeAgainBtn.className = 'btn-randomize-again';
+      randomizeAgainBtn.textContent = '↺ Randomize Again?';
+      randomizeAgainBtn.onclick = () => executeRandomCommander();
+
+      const cardItem = document.createElement('div');
+      cardItem.className = 'featured-random-card';
+
+      const img = document.createElement('img');
+      img.src = faces[0];
+      img.alt = card.name;
+      img.loading = 'lazy';
+      img.dataset.faceIndex = "0";
+
+      if (faces.length > 1) {
+        img.style.cursor = 'pointer';
+        img.title = 'Click to flip card face';
+        img.onclick = () => {
+          let idx = parseInt(img.dataset.faceIndex, 10);
+          idx = (idx + 1) % faces.length;
+          img.dataset.faceIndex = idx;
+          img.src = faces[idx];
+        };
+      }
+
+      const actionWrap = document.createElement('div');
+      actionWrap.className = 'card-actions';
+
+      if (isPartnerSearchMode) {
+        const selectPartnerBtn = document.createElement('button');
+        selectPartnerBtn.className = 'btn-set-commander';
+        selectPartnerBtn.textContent = '★ Select Partner';
+        selectPartnerBtn.onclick = () => selectPartner(card, faces, manaCost, cmc);
+        actionWrap.appendChild(selectPartnerBtn);
+      } else {
+        const selectCmdrBtn = document.createElement('button');
+        selectCmdrBtn.className = 'btn-set-commander';
+        selectCmdrBtn.textContent = '★ Select Commander';
+        selectCmdrBtn.onclick = () => selectCommander(card, faces, manaCost, cmc);
+        actionWrap.appendChild(selectCmdrBtn);
+      }
+
+      cardItem.appendChild(img);
+      cardItem.appendChild(actionWrap);
+
+      stage.appendChild(randomizeAgainBtn);
+      stage.appendChild(cardItem);
+
+      resultsGrid.style.display = 'block';
+      resultsGrid.appendChild(stage);
+    }
+
     function renderResults(cards) {
       const resultsGrid = document.getElementById('results-grid');
+      resultsGrid.style.display = 'grid';
       resultsGrid.innerHTML = '';
 
       cards.forEach(card => {
@@ -1432,6 +1680,7 @@
 
       const resultsGrid = document.getElementById('results-grid');
       const emptyState = document.getElementById('empty-state');
+      resultsGrid.style.display = 'grid';
       resultsGrid.innerHTML = '';
       emptyState.style.display = 'block';
       emptyState.textContent = `Commander set to "${card.name}". Search engine restored to pre-FIRE pool (Ravnica Allegiance & prior).`;
@@ -1455,6 +1704,7 @@
 
       const resultsGrid = document.getElementById('results-grid');
       const emptyState = document.getElementById('empty-state');
+      resultsGrid.style.display = 'grid';
       resultsGrid.innerHTML = '';
       emptyState.style.display = 'block';
       emptyState.textContent = `Partner set to "${card.name}". Search engine restored to pre-FIRE pool (Ravnica Allegiance & prior).`;
@@ -1500,6 +1750,7 @@
             setCommanderSearchMode(false);
             const resultsGrid = document.getElementById('results-grid');
             const emptyState = document.getElementById('empty-state');
+            resultsGrid.style.display = 'grid';
             resultsGrid.innerHTML = '';
             emptyState.style.display = 'block';
             emptyState.textContent = 'Commander search canceled. Search engine restored to pre-FIRE pool (Ravnica Allegiance & prior).';
@@ -1519,6 +1770,7 @@
           setCommanderSearchMode(false);
           const resultsGrid = document.getElementById('results-grid');
           const emptyState = document.getElementById('empty-state');
+          resultsGrid.style.display = 'grid';
           resultsGrid.innerHTML = '';
           emptyState.style.display = 'block';
           emptyState.textContent = 'Search closed. Search engine restored to pre-FIRE pool (Ravnica Allegiance & prior).';
@@ -1546,6 +1798,7 @@
             setCommanderSearchMode(false);
             const resultsGrid = document.getElementById('results-grid');
             const emptyState = document.getElementById('empty-state');
+            resultsGrid.style.display = 'grid';
             resultsGrid.innerHTML = '';
             emptyState.style.display = 'block';
             emptyState.textContent = 'Search closed. Search engine restored to pre-FIRE pool (Ravnica Allegiance & prior).';
@@ -1578,7 +1831,6 @@
         }
       });
 
-      // Quick button to add partner if single commander has an unfulfilled partner mechanic
       if (commanders.length === 1 && commanders[0].partnerInfo && !isPartnerSearchMode) {
         const addPartnerBtn = document.createElement('button');
         addPartnerBtn.type = 'button';
