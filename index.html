@@ -1365,7 +1365,17 @@
       if (name) queryParts.push(`name:"${name}"`);
       if (supertype) queryParts.push(`t:"${supertype}"`);
       if (subtype) queryParts.push(`t:"${subtype}"`);
-      if (text) queryParts.push(`o:"${text}"`);
+      
+      // Parse multi-word card text into distinct oracle clauses
+      if (text) {
+        const terms = text.match(/"[^"]+"|\S+/g) || [];
+        terms.forEach(term => {
+          const cleanTerm = term.replace(/^"|"$/g, '').trim();
+          if (cleanTerm) {
+            queryParts.push(`o:"${cleanTerm}"`);
+          }
+        });
+      }
 
       if (activeToggles.length > 0) {
         if (activeToggles.length === 1 && hasColorless) {
@@ -1770,7 +1780,6 @@
           setCommanderSearchMode(false);
           const resultsGrid = document.getElementById('results-grid');
           const emptyState = document.getElementById('empty-state');
-          resultsGrid.style.display = 'grid';
           resultsGrid.innerHTML = '';
           emptyState.style.display = 'block';
           emptyState.textContent = 'Search closed. Search engine restored to pre-FIRE pool (Ravnica Allegiance & prior).';
@@ -1798,7 +1807,6 @@
             setCommanderSearchMode(false);
             const resultsGrid = document.getElementById('results-grid');
             const emptyState = document.getElementById('empty-state');
-            resultsGrid.style.display = 'grid';
             resultsGrid.innerHTML = '';
             emptyState.style.display = 'block';
             emptyState.textContent = 'Search closed. Search engine restored to pre-FIRE pool (Ravnica Allegiance & prior).';
