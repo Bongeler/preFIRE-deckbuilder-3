@@ -1014,7 +1014,7 @@
             <option value="cmc" selected>Mana Value</option>
             <option value="name">Name</option>
           </select>
-          <button type="button" class="btn-edhrec-toggle" id="btn-edhrec-toggle">EDHREC Suggestions</button>
+          <button type="button" class="btn-edhrec-toggle" id="btn-edhrec-toggle">Open EDHREC Suggestions</button>
         </div>
       </div>
       <div class="search-btn-wrap">
@@ -1097,6 +1097,33 @@
         }
       });
       return total;
+    }
+
+    function getCardCmc(card) {
+      if (typeof card.cmc === 'number') return card.cmc;
+      if (card.card_faces && typeof card.card_faces[0]?.cmc === 'number') {
+        return card.card_faces[0].cmc;
+      }
+      let mc = card.mana_cost;
+      if (!mc && card.card_faces && card.card_faces.length > 0) {
+        mc = card.card_faces.map(f => f.mana_cost).filter(Boolean).join(' // ');
+      }
+      return parseCmcFromManaCost(mc);
+    }
+
+    function sortCardArray(cards, sortChoice) {
+      if (sortChoice === 'name') {
+        cards.sort((a, b) => a.name.localeCompare(b.name));
+      } else {
+        cards.sort((a, b) => {
+          const cmcA = getCardCmc(a);
+          const cmcB = getCardCmc(b);
+          if (cmcA !== cmcB) {
+            return cmcA - cmcB;
+          }
+          return a.name.localeCompare(b.name);
+        });
+      }
     }
 
     function clearSearchInputs() {
@@ -1283,10 +1310,10 @@
       isShowingEdhrec = isOpen;
       if (isOpen) {
         btnEdhrecToggle.classList.add('open');
-        btnEdhrecToggle.textContent = 'Close';
+        btnEdhrecToggle.textContent = 'Close EDHREC Suggestions';
       } else {
         btnEdhrecToggle.classList.remove('open');
-        btnEdhrecToggle.textContent = 'EDHREC Suggestions';
+        btnEdhrecToggle.textContent = 'Open EDHREC Suggestions';
       }
     }
 
@@ -1644,16 +1671,7 @@
         const cards = scryfallData.data || [];
 
         const sortChoice = searchSortSelect.value || 'cmc';
-        if (sortChoice === 'name') {
-          cards.sort((a, b) => a.name.localeCompare(b.name));
-        } else {
-          const orderMap = new Map(batch.map((n, i) => [n.toLowerCase(), i]));
-          cards.sort((a, b) => {
-            const idxA = orderMap.get(a.name.toLowerCase()) ?? orderMap.get(a.name.split(' // ')[0].toLowerCase()) ?? 999;
-            const idxB = orderMap.get(b.name.toLowerCase()) ?? orderMap.get(b.name.split(' // ')[0].toLowerCase()) ?? 999;
-            return idxA - idxB;
-          });
-        }
+        sortCardArray(cards, sortChoice);
 
         const filterName = document.getElementById('search-name').value.trim().toLowerCase();
         const filterSupertype = document.getElementById('search-supertype').value.trim().toLowerCase();
@@ -1715,7 +1733,7 @@
     }
 
     async function executeSearch() {
-      const sortOrder = searchSortSelect.value || 'cmc';
+      const sortChoice = searchSortSelect.value || 'cmc';
 
       const name = document.getElementById('search-name').value.trim();
       const supertype = document.getElementById('search-supertype').value.trim();
@@ -1791,7 +1809,7 @@
         emptyState.textContent = 'Searching Scryfall database (Ravnica Allegiance & prior)...';
       }
 
-      const url = `https://api.scryfall.com/cards/search?q=${encodeURIComponent(queryParts.join(' '))}&unique=cards&order=${sortOrder}&dir=asc`;
+      const url = `https://api.scryfall.com/cards/search?q=${encodeURIComponent(queryParts.join(' '))}&unique=cards&order=${sortChoice}&dir=asc`;
 
       try {
         const response = await fetch(url);
@@ -1809,8 +1827,11 @@
           return;
         }
 
+        const cards = data.data;
+        sortCardArray(cards, sortChoice);
+
         emptyState.style.display = 'none';
-        renderResults(data.data);
+        renderResults(cards);
       } catch (err) {
         emptyState.textContent = 'Network error. Please check your connection.';
       }
