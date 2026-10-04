@@ -1626,18 +1626,26 @@
         const slug = formatEdhrecSlug(commanders[0].name);
         return edhrecCache[slug] || [];
       }
-      if (commanders.length === 2) {
-        const slugA = formatEdhrecSlug(commanders[0].name);
-        const slugB = formatEdhrecSlug(commanders[1].name);
-        const comboKey = (slugA < slugB) ? `${slugA}-${slugB}` : `${slugB}-${slugA}`;
+     if (commanders.length === 2) {
+  const isB1 = commanders[0].type_line?.includes('Background') || commanders[0].partnerInfo?.type === 'Background';
+  const isB2 = commanders[1].type_line?.includes('Background') || commanders[1].partnerInfo?.type === 'Background';
 
-        if (partnersCache[comboKey] && partnersCache[comboKey].length > 0) {
-          return partnersCache[comboKey];
-        }
-        return getCombinedPartnerRecs(commanders[0], commanders[1]);
-      }
-      return [];
-    }
+  let comboKey;
+  if (isB2) {
+    comboKey = `${formatEdhrecSlug(commanders[0].name)}-${formatEdhrecSlug(commanders[1].name)}`;
+  } else if (isB1) {
+    comboKey = `${formatEdhrecSlug(commanders[1].name)}-${formatEdhrecSlug(commanders[0].name)}`;
+  } else {
+    const slugA = formatEdhrecSlug(commanders[0].name);
+    const slugB = formatEdhrecSlug(commanders[1].name);
+    comboKey = (slugA < slugB) ? `${slugA}-${slugB}` : `${slugB}-${slugA}`;
+  }
+
+  if (partnersCache[comboKey] && partnersCache[comboKey].length > 0) {
+    return partnersCache[comboKey];
+  }
+  return getCombinedPartnerRecs(commanders[0], commanders[1]);
+}
 
     async function executeEdhrecSearch() {
       const resultsGrid = document.getElementById('results-grid');
