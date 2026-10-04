@@ -1075,6 +1075,8 @@
     }
 
     let prefireNamesSet = new Set();
+    let edhrecCache = {};
+    let partnersCache = {};
 
     async function loadPrefireNames() {
       try {
@@ -1085,9 +1087,7 @@
           prefireNamesSet = new Set(names.map(n => n.trim().toLowerCase()));
           return;
         }
-      } catch (err) {
-        // Fall back if running locally on file:///
-      }
+      } catch (err) {}
 
       try {
         const remoteRes = await fetch('https://raw.githubusercontent.com/bongeler/preFIRE-deckbuilder/main/prefire-names.json');
@@ -1097,10 +1097,35 @@
           prefireNamesSet = new Set(names.map(n => n.trim().toLowerCase()));
         }
       } catch (remoteErr) {
-        console.warn('Could not load prefire-names.json locally or via GitHub fallback:', remoteErr);
+        console.warn('Could not load prefire-names.json:', remoteErr);
       }
     }
+
+    async function loadCaches() {
+      const fetchCache = async (filename) => {
+        try {
+          const res = await fetch(filename);
+          if (res.ok) return await res.json();
+        } catch (e) {}
+
+        try {
+          const remoteRes = await fetch(`https://raw.githubusercontent.com/bongeler/preFIRE-deckbuilder/main/${filename}`);
+          if (remoteRes.ok) return await remoteRes.json();
+        } catch (e) {}
+        return {};
+      };
+
+      const [singleData, partnerData] = await Promise.all([
+        fetchCache('edhrec-prefire-cache.json'),
+        fetchCache('partners.json')
+      ]);
+
+      edhrecCache = singleData || {};
+      partnersCache = partnerData || {};
+    }
+
     loadPrefireNames();
+    loadCaches();
 
     let rawDeck = JSON.parse(localStorage.getItem('prefire_deck') || '{}');
     let deck = {};
@@ -1192,7 +1217,6 @@
       }
     }
 
-    // Mobile Tab Navigation Logic
     tabBtnSearch.addEventListener('click', () => {
       tabBtnSearch.classList.add('active');
       tabBtnDeck.classList.remove('active');
@@ -1221,13 +1245,11 @@
       setRecentlyRemovedOpen(false);
     });
 
-    // Detects every specific Partner variant in Magic
     function detectPartner(card) {
       const fullText = (card.oracle_text || (card.card_faces ? card.card_faces.map(f => f.oracle_text).join('\n') : '') || '');
       const typeLine = (card.type_line || (card.card_faces ? card.card_faces.map(f => f.type_line).join(' // ') : '') || '');
       const keywords = card.keywords || [];
 
-      // 1. Explicit named pairing: Partner with [Card Name]
       const partnerWithMatch = fullText.match(/\bPartner with\s+([^\n\r(]+)/i);
       if (partnerWithMatch) {
         let partnerName = partnerWithMatch[1].trim();
@@ -1238,7 +1260,6 @@
         };
       }
 
-      // 2. Dash/Em-dash Partner variants (e.g. Partner - Survivors, Partner - Character Select, Partner - Father & Son)
       const partnerVariantMatch = fullText.match(/\bPartner\s*[\u2014\-–]\s*([^\n\r(]+)/i);
       if (partnerVariantMatch) {
         let category = partnerVariantMatch[1].trim();
@@ -1251,7 +1272,6 @@
         }
       }
 
-      // 3. Friends forever (Secret Lair Stranger Things / Universes Within)
       if (keywords.includes("Friends forever") || /\bFriends forever\b/i.test(fullText)) {
         return {
           type: "Friends forever",
@@ -1259,7 +1279,6 @@
         };
       }
 
-      // 4. Choose a Background (Commander Legends: Baldur's Gate)
       if (/\bChoose a Background\b/i.test(fullText)) {
         return {
           type: "Choose a Background",
@@ -1267,7 +1286,6 @@
         };
       }
 
-      // 5. Background Legendary Enchantment
       if (/\bBackground\b/i.test(typeLine) && /\bLegendary\b/i.test(typeLine)) {
         return {
           type: "Background",
@@ -1275,7 +1293,6 @@
         };
       }
 
-      // 6. Doctor's companion (Doctor Who)
       if (keywords.includes("Doctor's companion") || /\bDoctor's companion\b/i.test(fullText)) {
         return {
           type: "Doctor's companion",
@@ -1283,7 +1300,6 @@
         };
       }
 
-      // 7. Time Lord Doctor
       if (/\bTime Lord\b/i.test(typeLine) && /\bDoctor\b/i.test(typeLine) && /\bLegendary\b/i.test(typeLine)) {
         return {
           type: "Time Lord Doctor",
@@ -1291,7 +1307,6 @@
         };
       }
 
-      // 8. Original Generic Partner
       if (keywords.includes("Partner") || /\bPartner\b/i.test(fullText)) {
         if (!/\bPartner with\b/i.test(fullText) && !/\bPartner\s*[\u2014\-–]/i.test(fullText)) {
           return {
@@ -1462,73 +1477,47 @@
         .replace(/^-+|-+$/g, '');
     }
 
-    function getCommanderEdhrecSlug() {
-      if (commanders.length === 0) return null;
-      if (commanders.length === 1) {
-        return formatEdhrecSlug(commanders[0].name);
-      }
-      const slugs = commanders.map(c => formatEdhrecSlug(c.name)).sort();
-      return slugs.join('-');
-    }
+    function getCombinedPartnerRecs(cmdrA, cmdrB) {
+      const slugA = formatEdhrecSlug(cmdrA.name);
+      const slugB = formatEdhrecSlug(cmdrB.name);
 
-    async function fetchEdhrecJson(slug) {
-      const targetUrl = `https://json.edhrec.com/pages/commanders/${slug}.json`;
+      const listA = edhrecCache[slugA] || [];
+      const listB = edhrecCache[slugB] || [];
 
-      // Array of proxy endpoints with valid query structures
-      const proxyEndpoints = [
-        `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`,
-        `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`,
-        `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`
-      ];
+      const combined = [];
+      const seen = new Set();
+      const maxLen = Math.max(listA.length, listB.length);
 
-      let lastErrorStatus = null;
-
-      for (const proxyUrl of proxyEndpoints) {
-        try {
-          const res = await fetch(proxyUrl);
-          lastErrorStatus = res.status;
-
-          // If EDHREC returns 404, commander page does not exist on EDHREC
-          if (res.status === 404) {
-            throw new Error(`Commander page not found on EDHREC (404) for "${slug}".`);
-          }
-
-          if (res.ok) {
-            const text = await res.text();
-            const trimmed = text.trim();
-            // Validate response is JSON and not an HTML Cloudflare block page
-            if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
-              return JSON.parse(trimmed);
-            }
-          }
-        } catch (e) {
-          if (e.message && e.message.includes('404')) {
-            throw e;
-          }
+      for (let i = 0; i < maxLen; i++) {
+        if (i < listA.length && !seen.has(listA[i])) {
+          seen.add(listA[i]);
+          combined.push(listA[i]);
+        }
+        if (i < listB.length && !seen.has(listB[i])) {
+          seen.add(listB[i]);
+          combined.push(listB[i]);
         }
       }
-
-      if (lastErrorStatus === 404) {
-        throw new Error(`Commander page not found on EDHREC (404) for "${slug}".`);
-      }
-      throw new Error('EDHREC data could not be retrieved via CORS proxy. Please check your network connection.');
+      return combined;
     }
 
-    function extractEdhrecCardNames(edhrecData) {
-      const cardlists = edhrecData?.container?.json_dict?.cardlist || edhrecData?.cardlist || [];
-      const seen = new Set();
-      const orderedNames = [];
+    function getCachedRecNames() {
+      if (commanders.length === 0) return [];
+      if (commanders.length === 1) {
+        const slug = formatEdhrecSlug(commanders[0].name);
+        return edhrecCache[slug] || [];
+      }
+      if (commanders.length === 2) {
+        const slugA = formatEdhrecSlug(commanders[0].name);
+        const slugB = formatEdhrecSlug(commanders[1].name);
+        const comboKey = (slugA < slugB) ? `${slugA}-${slugB}` : `${slugB}-${slugA}`;
 
-      cardlists.forEach(group => {
-        const cards = group.cardviews || [];
-        cards.forEach(c => {
-          if (c.name && !seen.has(c.name)) {
-            seen.add(c.name);
-            orderedNames.push(c.name);
-          }
-        });
-      });
-      return orderedNames;
+        if (partnersCache[comboKey] && partnersCache[comboKey].length > 0) {
+          return partnersCache[comboKey];
+        }
+        return getCombinedPartnerRecs(commanders[0], commanders[1]);
+      }
+      return [];
     }
 
     async function executeEdhrecSearch() {
@@ -1543,42 +1532,22 @@
         return;
       }
 
-      if (prefireNamesSet.size === 0) {
-        await loadPrefireNames();
-        if (prefireNamesSet.size === 0) {
-          emptyState.textContent = 'prefire-names.json could not be loaded. Ensure the file is present in your repository root.';
-          return;
-        }
+      if (Object.keys(edhrecCache).length === 0 && Object.keys(partnersCache).length === 0) {
+        emptyState.textContent = 'Loading EDHREC recommendation cache...';
+        await loadCaches();
       }
 
-      const slug = getCommanderEdhrecSlug();
-      emptyState.textContent = `Fetching EDHREC recommendations for ${commanders.map(c => c.name).join(' & ')}...`;
+      const legalNames = getCachedRecNames();
+
+      if (!legalNames || legalNames.length === 0) {
+        emptyState.textContent = `No Pre-FIRE recommendations found in the cache for ${commanders.map(c => c.name).join(' & ')}.`;
+        return;
+      }
+
+      const batch = legalNames.slice(0, 75);
+      emptyState.textContent = `Loading ${batch.length} Pre-FIRE cards from Scryfall...`;
 
       try {
-        const edhrecData = await fetchEdhrecJson(slug);
-        const allEdhrecNames = extractEdhrecCardNames(edhrecData);
-
-        if (allEdhrecNames.length === 0) {
-          emptyState.textContent = 'No recommendations found on EDHREC for this commander.';
-          return;
-        }
-
-        // In-memory zero-latency filter against prefire-names.json
-        const legalNames = allEdhrecNames.filter(name => {
-          const clean = name.trim().toLowerCase();
-          const frontFace = clean.split('//')[0].trim();
-          return prefireNamesSet.has(clean) || prefireNamesSet.has(frontFace);
-        });
-
-        if (legalNames.length === 0) {
-          emptyState.textContent = 'No Pre-FIRE legal cards found among this commander\'s EDHREC recommendations.';
-          return;
-        }
-
-        // Limit to Scryfall batch collection maximum of 75
-        const batch = legalNames.slice(0, 75);
-        emptyState.textContent = `Loading ${batch.length} Pre-FIRE cards from Scryfall...`;
-
         const scryfallRes = await fetch('https://api.scryfall.com/cards/collection', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -1595,7 +1564,6 @@
         const scryfallData = await scryfallRes.json();
         const cards = scryfallData.data || [];
 
-        // Preserve EDHREC synergy ranking order
         const orderMap = new Map(batch.map((n, i) => [n.toLowerCase(), i]));
         cards.sort((a, b) => {
           const idxA = orderMap.get(a.name.toLowerCase()) ?? orderMap.get(a.name.split(' // ')[0].toLowerCase()) ?? 999;
@@ -1603,7 +1571,6 @@
           return idxA - idxB;
         });
 
-        // Apply any active user input filters locally
         const filterName = document.getElementById('search-name').value.trim().toLowerCase();
         const filterSupertype = document.getElementById('search-supertype').value.trim().toLowerCase();
         const filterSubtype = document.getElementById('search-subtype').value.trim().toLowerCase();
@@ -1659,7 +1626,7 @@
         renderResults(filteredCards);
 
       } catch (err) {
-        emptyState.textContent = `Error loading EDHREC recommendations: ${err.message}`;
+        emptyState.textContent = `Error loading cards: ${err.message}`;
       }
     }
 
@@ -2595,7 +2562,6 @@
       }
     });
 
-    // Initialize UI
     renderCommander();
     saveAndRenderDeck();
     renderRecentlyRemoved();
