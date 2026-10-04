@@ -639,11 +639,20 @@
       font-size: 11px;
       text-transform: uppercase;
       letter-spacing: 0.5px;
-      transition: background-color 0.15s ease;
+      transition: background-color 0.15s ease, color 0.15s ease;
     }
 
     .btn-recently-removed:hover {
       background-color: #f39c12;
+    }
+
+    .btn-recently-removed.open {
+      background-color: #c62828;
+      color: #ffffff;
+    }
+
+    .btn-recently-removed.open:hover {
+      background-color: #d32f2f;
     }
 
     .deck-entry {
@@ -1141,13 +1150,26 @@
 
     let currentPreview = { name: '', faces: [], faceIndex: 0 };
 
+    function setRecentlyRemovedOpen(isOpen) {
+      const btn = document.getElementById('btn-toggle-removed');
+      if (isOpen) {
+        removedPanel.classList.add('open');
+        btn.classList.add('open');
+        btn.textContent = 'Close';
+      } else {
+        removedPanel.classList.remove('open');
+        btn.classList.remove('open');
+        btn.textContent = 'Recently Removed';
+      }
+    }
+
     // Mobile Tab Navigation Logic
     tabBtnSearch.addEventListener('click', () => {
       tabBtnSearch.classList.add('active');
       tabBtnDeck.classList.remove('active');
       mainResults.classList.add('mobile-active');
       asideDeck.classList.remove('mobile-active');
-      removedPanel.classList.remove('open');
+      setRecentlyRemovedOpen(false);
       hidePreview();
     });
 
@@ -1167,7 +1189,7 @@
     });
 
     document.getElementById('btn-close-removed-mobile').addEventListener('click', () => {
-      removedPanel.classList.remove('open');
+      setRecentlyRemovedOpen(false);
     });
 
     // Detects every specific Partner variant in Magic
@@ -1314,8 +1336,18 @@
       });
     });
 
-    document.getElementById('btn-toggle-removed').addEventListener('click', () => {
-      removedPanel.classList.toggle('open');
+    document.getElementById('btn-toggle-removed').addEventListener('click', (e) => {
+      e.stopPropagation();
+      const isOpen = removedPanel.classList.contains('open');
+      setRecentlyRemovedOpen(!isOpen);
+    });
+
+    document.addEventListener('click', (e) => {
+      if (removedPanel.classList.contains('open')) {
+        if (!e.target.closest('#recently-removed-panel') && !e.target.closest('#btn-toggle-removed')) {
+          setRecentlyRemovedOpen(false);
+        }
+      }
     });
 
     document.getElementById('btn-clear-removed').addEventListener('click', () => {
@@ -1423,7 +1455,6 @@
       if (supertype) queryParts.push(`t:"${supertype}"`);
       if (subtype) queryParts.push(`t:"${subtype}"`);
 
-      // Parse multi-word card text into distinct oracle clauses
       if (text) {
         const terms = text.match(/"[^"]+"|\S+/g) || [];
         terms.forEach(term => {
