@@ -105,13 +105,18 @@ Write-Host "Building legal pair combinations..." -ForegroundColor Cyan
 $pairList = [System.Collections.Generic.List[psobject]]::new()
 $pairSet  = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
 
-function Add-Pair([string]$nameA, [string]$nameB) {
+function Add-Pair([string]$nameA, [string]$nameB, [bool]$exactOrder = $false) {
     if ($nameA -eq $nameB) { return }
     $slugA = Get-EdhrecSlug $nameA
     $slugB = Get-EdhrecSlug $nameB
     
-    # Sort alphabetically to match EDHREC slug format
-    $comboKey = if ($slugA -lt $slugB) { "$slugA-$slugB" } else { "$slugB-$slugA" }
+    # If exactOrder is true, maintain A-then-B (Doctor first, or Creature first for Backgrounds)
+    # Otherwise sort alphabetically
+    $comboKey = if ($exactOrder) {
+        "$slugA-$slugB"
+    } else {
+        if ($slugA -lt $slugB) { "$slugA-$slugB" } else { "$slugB-$slugA" }
+    }
     
     if (-not $pairSet.Contains($comboKey)) {
         [void]$pairSet.Add($comboKey)
@@ -123,60 +128,49 @@ function Add-Pair([string]$nameA, [string]$nameB) {
     }
 }
 
-# Cross-combine open generic partners
+# Cross-combine open generic partners (Alphabetical)
 for ($i = 0; $i -lt $genericPartners.Count; $i++) {
     for ($j = $i + 1; $j -lt $genericPartners.Count; $j++) {
-        Add-Pair $genericPartners[$i].name $genericPartners[$j].name
+        Add-Pair $genericPartners[$i].name $genericPartners[$j].name $false
     }
 }
 
-# Cross-combine Friends Forever
+# Cross-combine Friends Forever (Alphabetical)
 for ($i = 0; $i -lt $friendsForever.Count; $i++) {
     for ($j = $i + 1; $j -lt $friendsForever.Count; $j++) {
-        Add-Pair $friendsForever[$i].name $friendsForever[$j].name
+        Add-Pair $friendsForever[$i].name $friendsForever[$j].name $false
     }
 }
 
-# Cross-combine Survivors (Abby, Ellie, Joel)
+# Cross-combine Survivors (Alphabetical)
 for ($i = 0; $i -lt $survivors.Count; $i++) {
     for ($j = $i + 1; $j -lt $survivors.Count; $j++) {
-        Add-Pair $survivors[$i].name $survivors[$j].name
+        Add-Pair $survivors[$i].name $survivors[$j].name $false
     }
 }
 
-# Cross-combine Character Select
+# Cross-combine Character Select (Alphabetical)
 for ($i = 0; $i -lt $charSelect.Count; $i++) {
     for ($j = $i + 1; $j -lt $charSelect.Count; $j++) {
-        Add-Pair $charSelect[$i].name $charSelect[$j].name
+        Add-Pair $charSelect[$i].name $charSelect[$j].name $false
     }
 }
 
-# Combine Background Commander + Background (CREATURE MUST BE FIRST)
+# Background: Creature MUST be first
 foreach ($c in $backgroundCmdrs) {
     foreach ($b in $backgrounds) {
-        $slugC = Get-EdhrecSlug $c.name
-        $slugB = Get-EdhrecSlug $b.name
-        $comboKey = "$slugC-$slugB"
-
-        if (-not $pairSet.Contains($comboKey)) {
-            [void]$pairSet.Add($comboKey)
-            $pairList.Add([pscustomobject]@{
-                Key   = $comboKey
-                NameA = $c.name
-                NameB = $b.name
-            })
-        }
+        Add-Pair $c.name $b.name $true
     }
 }
 
-# Combine Doctor + Doctor's Companion
+# Doctor: Doctor MUST be first
 foreach ($d in $doctors) {
     foreach ($comp in $companions) {
-        Add-Pair $d.name $comp.name
+        Add-Pair $d.name $comp.name $true
     }
 }
 
-# Combine named "Partner with" pairs
+# Named "Partner with" pairs (Alphabetical)
 foreach ($pw in $partnerWith) {
     $text = if ($pw.oracle_text) { $pw.oracle_text } else { "" }
     if ($pw.card_faces) {
@@ -184,7 +178,7 @@ foreach ($pw in $partnerWith) {
     }
     if ($text -match 'Partner with ([^\r\n(.,]+)') {
         $target = $matches[1].Trim()
-        Add-Pair $pw.name $target
+        Add-Pair $pw.name $target $false
     }
 }
 
