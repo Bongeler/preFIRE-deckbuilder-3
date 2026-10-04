@@ -161,6 +161,7 @@
       border-radius: 8px;
       overflow: hidden;
       transition: transform 0.15s ease, border-color 0.15s ease;
+      position: relative;
     }
 
     .card-item:hover {
@@ -174,6 +175,7 @@
       display: block;
       aspect-ratio: 488 / 680;
       background-color: #1a1a1a;
+      user-select: none;
     }
 
     .card-actions {
@@ -207,6 +209,82 @@
       font-size: 14px;
     }
 
+    /* Transparent Recently Removed Panel */
+    .recently-removed-panel {
+      position: absolute;
+      top: 0;
+      right: 320px;
+      width: 310px;
+      height: 100%;
+      background-color: rgba(24, 24, 24, 0.92);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-left: 1px solid var(--border-color);
+      border-right: 1px solid var(--border-color);
+      box-shadow: -6px 0 20px rgba(0, 0, 0, 0.6);
+      display: none;
+      flex-direction: column;
+      z-index: 50;
+    }
+
+    .recently-removed-panel.open {
+      display: flex;
+    }
+
+    .removed-header {
+      padding: 15px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .removed-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-clear-link {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      text-decoration: underline;
+      cursor: pointer;
+      font-size: 12px;
+      padding: 0;
+    }
+
+    .btn-clear-link:hover {
+      color: #e57373;
+    }
+
+    .removed-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .btn-readd {
+      background-color: #2e7d32;
+      border: none;
+      color: #ffffff;
+      padding: 4px 8px;
+      border-radius: 3px;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .btn-readd:hover {
+      filter: brightness(1.15);
+    }
+
     /* Right Sidebar (Decklist) */
     aside {
       width: 320px;
@@ -215,6 +293,7 @@
       display: flex;
       flex-direction: column;
       flex-shrink: 0;
+      z-index: 60;
     }
 
     .deck-header {
@@ -234,6 +313,32 @@
       gap: 6px;
     }
 
+    .deck-removed-bar {
+      padding: 8px 15px;
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      justify-content: flex-end;
+      background-color: #1a1a1a;
+    }
+
+    .btn-recently-removed {
+      background-color: #f1c40f;
+      color: #121212;
+      border: none;
+      padding: 4px 10px;
+      border-radius: 3px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      transition: background-color 0.15s ease;
+    }
+
+    .btn-recently-removed:hover {
+      background-color: #f39c12;
+    }
+
     .deck-entry {
       display: flex;
       justify-content: space-between;
@@ -245,23 +350,52 @@
       font-size: 13px;
       cursor: pointer;
       transition: border-color 0.15s ease;
+      user-select: none;
+      gap: 8px;
     }
 
     .deck-entry:hover {
       border-color: var(--accent);
     }
 
+    .deck-entry-content {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 1;
+      min-width: 0;
+    }
+
     .deck-entry-name {
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      margin-right: 8px;
+      flex: 0 1 auto;
+      min-width: 0;
+    }
+
+    .deck-entry-mana {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      flex-shrink: 0;
+      margin-left: auto;
+    }
+
+    .mana-symbol {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      display: inline-block;
+      vertical-align: middle;
+      flex-shrink: 0;
     }
 
     .deck-controls {
       display: flex;
       gap: 4px;
       align-items: center;
+      flex-shrink: 0;
     }
 
     .btn-qty {
@@ -376,12 +510,27 @@
       <div class="empty-state" id="empty-state">No search performed yet. Enter terms above and click Search.</div>
     </main>
 
+    <!-- Transparent Recently Removed Overlay Panel -->
+    <div class="recently-removed-panel" id="recently-removed-panel">
+      <div class="removed-header">
+        <h3>Recently Removed</h3>
+        <div class="removed-header-actions">
+          <span id="removed-count" style="color: var(--text-muted); font-size: 13px;">0 Cards</span>
+          <button type="button" class="btn-clear-link" id="btn-clear-removed">Clear</button>
+        </div>
+      </div>
+      <div class="removed-list" id="removed-list"></div>
+    </div>
+
     <aside>
       <div class="deck-header">
         <h3>Current Deck</h3>
         <span id="deck-count" style="color: var(--text-muted); font-size: 13px;">0 Cards</span>
       </div>
       <div class="deck-list" id="deck-list"></div>
+      <div class="deck-removed-bar">
+        <button type="button" class="btn-recently-removed" id="btn-toggle-removed">Recently Removed</button>
+      </div>
       <div class="deck-footer">
         <button type="button" class="btn-export" id="btn-export">Copy Decklist</button>
         <button type="button" class="btn-clear" id="btn-clear">Clear Deck</button>
@@ -392,20 +541,94 @@
   <img id="card-preview" src="" alt="Card Preview">
 
   <script>
-    // Storage structure: { [cardName]: { count: number, img: string } }
+    function parseCmcFromManaCost(manaCost) {
+      if (!manaCost) return 0;
+      const symbols = manaCost.match(/\{([^}]+)\}/g) || [];
+      let total = 0;
+      symbols.forEach(s => {
+        const inner = s.replace(/[{}]/g, '');
+        const num = parseInt(inner, 10);
+        if (!isNaN(num)) {
+          total += num;
+        } else if (inner === 'X' || inner === 'Y' || inner === 'Z') {
+          total += 0;
+        } else if (inner.includes('/')) {
+          const parts = inner.split('/');
+          if (parts[0] === '2') total += 2;
+          else total += 1;
+        } else {
+          total += 1;
+        }
+      });
+      return total;
+    }
+
     let rawDeck = JSON.parse(localStorage.getItem('prefire_deck') || '{}');
     let deck = {};
 
-    // Normalize any legacy format data to object structure
     Object.keys(rawDeck).forEach(name => {
-      if (typeof rawDeck[name] === 'number') {
-        deck[name] = { count: rawDeck[name], img: '' };
+      const item = rawDeck[name];
+      if (typeof item === 'number') {
+        deck[name] = { count: item, faces: [], mana_cost: '', cmc: 0 };
+      } else if (item.faces && Array.isArray(item.faces)) {
+        deck[name] = {
+          count: item.count || 1,
+          faces: item.faces,
+          mana_cost: item.mana_cost || '',
+          cmc: typeof item.cmc === 'number' ? item.cmc : parseCmcFromManaCost(item.mana_cost)
+        };
+      } else if (item.img) {
+        deck[name] = {
+          count: item.count || 1,
+          faces: [item.img],
+          mana_cost: item.mana_cost || '',
+          cmc: typeof item.cmc === 'number' ? item.cmc : parseCmcFromManaCost(item.mana_cost)
+        };
       } else {
-        deck[name] = rawDeck[name];
+        deck[name] = {
+          count: item.count || 1,
+          faces: [],
+          mana_cost: item.mana_cost || '',
+          cmc: typeof item.cmc === 'number' ? item.cmc : parseCmcFromManaCost(item.mana_cost)
+        };
       }
     });
 
+    let rawRemoved = JSON.parse(localStorage.getItem('prefire_removed') || '[]');
+    let recentlyRemoved = rawRemoved.map(item => {
+      if (item.faces && Array.isArray(item.faces)) {
+        return {
+          name: item.name,
+          faces: item.faces,
+          mana_cost: item.mana_cost || '',
+          cmc: typeof item.cmc === 'number' ? item.cmc : parseCmcFromManaCost(item.mana_cost)
+        };
+      }
+      return {
+        name: item.name,
+        faces: item.img ? [item.img] : [],
+        mana_cost: item.mana_cost || '',
+        cmc: typeof item.cmc === 'number' ? item.cmc : parseCmcFromManaCost(item.mana_cost)
+      };
+    });
+
     const previewEl = document.getElementById('card-preview');
+    const removedPanel = document.getElementById('recently-removed-panel');
+
+    let currentPreview = { name: '', faces: [], faceIndex: 0 };
+
+    // Toggle Recently Removed panel visibility
+    document.getElementById('btn-toggle-removed').addEventListener('click', () => {
+      removedPanel.classList.toggle('open');
+    });
+
+    // Clear Recently Removed list directly without confirmation
+    document.getElementById('btn-clear-removed').addEventListener('click', () => {
+      recentlyRemoved = [];
+      localStorage.removeItem('prefire_removed');
+      hidePreview();
+      renderRecentlyRemoved();
+    });
 
     // Color toggle interaction
     document.querySelectorAll('.color-toggle').forEach(button => {
@@ -421,6 +644,36 @@
         if (e.key === 'Enter') executeSearch();
       });
     });
+
+    function createManaCostElement(manaCost) {
+      const wrap = document.createElement('span');
+      wrap.className = 'deck-entry-mana';
+      if (!manaCost) return wrap;
+
+      const tokens = manaCost.match(/\{[^}]+\}|\/\//g);
+      if (!tokens) return wrap;
+
+      tokens.forEach(tok => {
+        if (tok === '//') {
+          const sep = document.createElement('span');
+          sep.textContent = '//';
+          sep.style.fontSize = '9px';
+          sep.style.color = 'var(--text-muted)';
+          sep.style.margin = '0 1px';
+          wrap.appendChild(sep);
+        } else {
+          const clean = tok.replace(/[{}]/g, '').replace(/\//g, '').toUpperCase();
+          const img = document.createElement('img');
+          img.className = 'mana-symbol';
+          img.src = `https://svgs.scryfall.io/card-symbols/${clean}.svg`;
+          img.alt = tok;
+          img.title = tok;
+          img.loading = 'lazy';
+          wrap.appendChild(img);
+        }
+      });
+      return wrap;
+    }
 
     async function executeSearch() {
       const name = document.getElementById('search-name').value.trim();
@@ -484,16 +737,41 @@
       resultsGrid.innerHTML = '';
 
       cards.forEach(card => {
-        const imgUrl = card.image_uris?.normal || card.card_faces?.[0]?.image_uris?.normal;
-        if (!imgUrl) return;
+        let faces = [];
+        if (card.card_faces && card.card_faces.length > 1 && card.card_faces[0].image_uris) {
+          faces = card.card_faces.map(f => f.image_uris?.normal).filter(Boolean);
+        } else if (card.image_uris?.normal) {
+          faces = [card.image_uris.normal];
+        }
+        if (faces.length === 0) return;
+
+        let manaCost = card.mana_cost;
+        if (!manaCost && card.card_faces && card.card_faces.length > 0) {
+          manaCost = card.card_faces.map(f => f.mana_cost).filter(Boolean).join(' // ');
+        }
+        manaCost = manaCost || '';
+
+        const cmc = (typeof card.cmc === 'number') ? card.cmc : parseCmcFromManaCost(manaCost);
 
         const cardItem = document.createElement('div');
         cardItem.className = 'card-item';
 
         const img = document.createElement('img');
-        img.src = imgUrl;
+        img.src = faces[0];
         img.alt = card.name;
         img.loading = 'lazy';
+        img.dataset.faceIndex = "0";
+
+        if (faces.length > 1) {
+          img.style.cursor = 'pointer';
+          img.title = 'Click to flip card face';
+          img.onclick = () => {
+            let idx = parseInt(img.dataset.faceIndex, 10);
+            idx = (idx + 1) % faces.length;
+            img.dataset.faceIndex = idx;
+            img.src = faces[idx];
+          };
+        }
 
         const actionWrap = document.createElement('div');
         actionWrap.className = 'card-actions';
@@ -501,7 +779,7 @@
         const addBtn = document.createElement('button');
         addBtn.className = 'btn-add';
         addBtn.textContent = '+ Add to Deck';
-        addBtn.onclick = () => addToDeck(card.name, imgUrl);
+        addBtn.onclick = () => addToDeck(card.name, faces, manaCost, cmc);
 
         actionWrap.appendChild(addBtn);
         cardItem.appendChild(img);
@@ -510,41 +788,58 @@
       });
     }
 
-    function addToDeck(name, imgUrl) {
+    function addToDeck(name, faces, manaCost, cmc) {
+      const cardCmc = (typeof cmc === 'number') ? cmc : parseCmcFromManaCost(manaCost);
       if (!deck[name]) {
-        deck[name] = { count: 1, img: imgUrl || '' };
+        deck[name] = { count: 1, faces: faces || [], mana_cost: manaCost || '', cmc: cardCmc };
       } else {
         deck[name].count += 1;
-        if (imgUrl) deck[name].img = imgUrl;
+        if (faces && faces.length > 0) deck[name].faces = faces;
+        if (manaCost) deck[name].mana_cost = manaCost;
+        if (typeof cmc === 'number') deck[name].cmc = cmc;
       }
       saveAndRenderDeck();
     }
 
+    function recordRecentlyRemoved(name, faces, manaCost, cmc) {
+      const cardCmc = (typeof cmc === 'number') ? cmc : parseCmcFromManaCost(manaCost);
+      recentlyRemoved = [{ name, faces: faces || [], mana_cost: manaCost || '', cmc: cardCmc }, ...recentlyRemoved.filter(c => c.name !== name)].slice(0, 50);
+      localStorage.setItem('prefire_removed', JSON.stringify(recentlyRemoved));
+      renderRecentlyRemoved();
+    }
+
+    function restoreFromRemoved(name, faces, manaCost, cmc) {
+      addToDeck(name, faces, manaCost, cmc);
+      recentlyRemoved = recentlyRemoved.filter(c => c.name !== name);
+      localStorage.setItem('prefire_removed', JSON.stringify(recentlyRemoved));
+      renderRecentlyRemoved();
+    }
+
     function updateQuantity(name, change) {
       if (!deck[name]) return;
+      const currentFaces = deck[name].faces;
+      const currentMana = deck[name].mana_cost || '';
+      const currentCmc = deck[name].cmc;
       deck[name].count += change;
       if (deck[name].count <= 0) {
+        recordRecentlyRemoved(name, currentFaces, currentMana, currentCmc);
         delete deck[name];
         hidePreview();
       }
       saveAndRenderDeck();
     }
 
-    function showPreview(e, name) {
-      const card = deck[name];
-      const imgUrl = (card && card.img) 
-        ? card.img 
-        : `https://api.scryfall.com/cards/named?exact=${encodeURIComponent(name)}&format=image`;
-
-      previewEl.src = imgUrl;
-      
-      const rowRect = e.currentTarget.getBoundingClientRect();
+    function positionPreview(targetElement) {
+      const rowRect = targetElement.getBoundingClientRect();
       const previewWidth = 240;
       const previewHeight = 335;
 
-      const leftPos = rowRect.left - previewWidth - 12;
-      let topPos = rowRect.top - 40;
+      let leftPos = rowRect.left - previewWidth - 12;
+      if (leftPos < 10) {
+        leftPos = rowRect.right + 12;
+      }
 
+      let topPos = rowRect.top - 40;
       if (topPos + previewHeight > window.innerHeight - 10) {
         topPos = window.innerHeight - previewHeight - 10;
       }
@@ -552,12 +847,191 @@
 
       previewEl.style.left = `${leftPos}px`;
       previewEl.style.top = `${topPos}px`;
+    }
+
+    async function ensureCardData(name, cardRef) {
+      const needsFaces = !cardRef || !cardRef.faces || cardRef.faces.length <= 1;
+      const needsMana = !cardRef || !cardRef.mana_cost;
+      const needsCmc = !cardRef || typeof cardRef.cmc !== 'number';
+      if (!needsFaces && !needsMana && !needsCmc) return cardRef.faces;
+
+      try {
+        const res = await fetch(`https://api.scryfall.com/cards/named?exact=${encodeURIComponent(name)}`);
+        if (res.ok) {
+          const data = await res.json();
+          let updated = false;
+
+          let mc = data.mana_cost;
+          if (!mc && data.card_faces && data.card_faces.length > 0) {
+            mc = data.card_faces.map(f => f.mana_cost).filter(Boolean).join(' // ');
+          }
+          if (mc && cardRef && !cardRef.mana_cost) {
+            cardRef.mana_cost = mc;
+            updated = true;
+          }
+
+          if (typeof data.cmc === 'number' && cardRef && cardRef.cmc !== data.cmc) {
+            cardRef.cmc = data.cmc;
+            updated = true;
+          }
+
+          if (data.card_faces && data.card_faces.length > 1 && data.card_faces[0].image_uris) {
+            const fetchedFaces = data.card_faces.map(f => f.image_uris?.normal).filter(Boolean);
+            if (fetchedFaces.length > 1 && cardRef) {
+              cardRef.faces = fetchedFaces;
+              updated = true;
+            }
+          }
+
+          if (updated) {
+            if (deck[name]) {
+              saveAndRenderDeck();
+            }
+            if (recentlyRemoved.some(c => c.name === name)) {
+              localStorage.setItem('prefire_removed', JSON.stringify(recentlyRemoved));
+            }
+          }
+
+          if (cardRef && cardRef.faces && cardRef.faces.length > 1) {
+            return cardRef.faces;
+          }
+        }
+      } catch (err) {}
+
+      return (cardRef && cardRef.faces && cardRef.faces.length > 0)
+        ? cardRef.faces
+        : [`https://api.scryfall.com/cards/named?exact=${encodeURIComponent(name)}&format=image`];
+    }
+
+    function showPreview(targetEl, name, faces) {
+      let cardFaces = (faces && faces.length > 0)
+        ? faces
+        : (deck[name]?.faces?.length > 0 ? deck[name].faces : []);
+
+      const resolvedFaces = (cardFaces && cardFaces.length > 0)
+        ? cardFaces
+        : [`https://api.scryfall.com/cards/named?exact=${encodeURIComponent(name)}&format=image`];
+
+      currentPreview = {
+        name: name,
+        faces: resolvedFaces,
+        faceIndex: 0
+      };
+
+      previewEl.src = resolvedFaces[0];
+      positionPreview(targetEl);
+      previewEl.style.display = 'block';
+
+      if (resolvedFaces.length <= 1) {
+        ensureCardData(name, deck[name] || recentlyRemoved.find(c => c.name === name)).then(updated => {
+          if (currentPreview.name === name && updated.length > 1) {
+            currentPreview.faces = updated;
+          }
+        });
+      }
+    }
+
+    async function flipCard(name, targetEl) {
+      let cardRef = deck[name] || recentlyRemoved.find(c => c.name === name);
+      let cardFaces = (cardRef && cardRef.faces && cardRef.faces.length > 0) ? cardRef.faces : currentPreview.faces;
+
+      if (!cardFaces || cardFaces.length <= 1) {
+        cardFaces = await ensureCardData(name, cardRef);
+      }
+
+      if (currentPreview.name !== name || previewEl.style.display === 'none') {
+        currentPreview = {
+          name: name,
+          faces: cardFaces,
+          faceIndex: 0
+        };
+      } else {
+        currentPreview.faces = cardFaces;
+      }
+
+      if (currentPreview.faces.length > 1) {
+        currentPreview.faceIndex = (currentPreview.faceIndex + 1) % currentPreview.faces.length;
+        previewEl.src = currentPreview.faces[currentPreview.faceIndex];
+      }
+
+      positionPreview(targetEl);
       previewEl.style.display = 'block';
     }
 
     function hidePreview() {
       previewEl.style.display = 'none';
       previewEl.src = '';
+      currentPreview = { name: '', faces: [], faceIndex: 0 };
+    }
+
+    function renderRecentlyRemoved() {
+      const removedListEl = document.getElementById('removed-list');
+      const removedCountEl = document.getElementById('removed-count');
+
+      removedListEl.innerHTML = '';
+      removedCountEl.textContent = `${recentlyRemoved.length} Card${recentlyRemoved.length === 1 ? '' : 's'}`;
+
+      if (recentlyRemoved.length === 0) {
+        removedListEl.innerHTML = '<div style="color: var(--text-muted); font-size: 13px; text-align: center; margin-top: 30px;">No removed cards</div>';
+        return;
+      }
+
+      recentlyRemoved.forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'deck-entry';
+        row.dataset.cardName = item.name;
+
+        row.addEventListener('mouseenter', () => showPreview(row, item.name, item.faces));
+        row.addEventListener('mouseleave', hidePreview);
+
+        row.addEventListener('click', (e) => {
+          if (e.target.closest('.btn-readd')) return;
+          flipCard(item.name, row);
+        });
+
+        const contentWrap = document.createElement('div');
+        contentWrap.className = 'deck-entry-content';
+
+        const nameSpan = document.createElement('span');
+        nameSpan.className = 'deck-entry-name';
+        nameSpan.textContent = item.name;
+        nameSpan.title = item.name;
+
+        const manaSpan = createManaCostElement(item.mana_cost);
+
+        contentWrap.appendChild(nameSpan);
+        contentWrap.appendChild(manaSpan);
+
+        const readdBtn = document.createElement('button');
+        readdBtn.className = 'btn-readd';
+        readdBtn.textContent = '+ Re-add';
+        readdBtn.onclick = (e) => {
+          e.stopPropagation();
+          restoreFromRemoved(item.name, item.faces, item.mana_cost, item.cmc);
+        };
+
+        row.appendChild(contentWrap);
+        row.appendChild(readdBtn);
+        removedListEl.appendChild(row);
+
+        if (!item.mana_cost || typeof item.cmc !== 'number') {
+          ensureCardData(item.name, item);
+        }
+      });
+    }
+
+    function getSortedCardNames() {
+      return Object.keys(deck).sort((a, b) => {
+        const itemA = deck[a];
+        const itemB = deck[b];
+        const cmcA = (itemA && typeof itemA.cmc === 'number') ? itemA.cmc : parseCmcFromManaCost(itemA?.mana_cost);
+        const cmcB = (itemB && typeof itemB.cmc === 'number') ? itemB.cmc : parseCmcFromManaCost(itemB?.mana_cost);
+
+        if (cmcA !== cmcB) {
+          return cmcA - cmcB;
+        }
+        return a.localeCompare(b);
+      });
     }
 
     function saveAndRenderDeck() {
@@ -566,7 +1040,7 @@
       const countEl = document.getElementById('deck-count');
 
       deckListEl.innerHTML = '';
-      const cardNames = Object.keys(deck).sort();
+      const cardNames = getSortedCardNames();
 
       let totalCards = 0;
 
@@ -582,14 +1056,28 @@
 
         const row = document.createElement('div');
         row.className = 'deck-entry';
+        row.dataset.cardName = name;
 
-        row.addEventListener('mouseenter', (e) => showPreview(e, name));
+        row.addEventListener('mouseenter', () => showPreview(row, name, item.faces));
         row.addEventListener('mouseleave', hidePreview);
+
+        row.addEventListener('click', (e) => {
+          if (e.target.closest('.deck-controls')) return;
+          flipCard(name, row);
+        });
+
+        const contentWrap = document.createElement('div');
+        contentWrap.className = 'deck-entry-content';
 
         const nameSpan = document.createElement('span');
         nameSpan.className = 'deck-entry-name';
         nameSpan.textContent = `${item.count}x ${name}`;
-        nameSpan.title = name;
+        nameSpan.title = `${item.count}x ${name}`;
+
+        const manaSpan = createManaCostElement(item.mana_cost);
+
+        contentWrap.appendChild(nameSpan);
+        contentWrap.appendChild(manaSpan);
 
         const controls = document.createElement('div');
         controls.className = 'deck-controls';
@@ -613,17 +1101,21 @@
         controls.appendChild(decBtn);
         controls.appendChild(incBtn);
 
-        row.appendChild(nameSpan);
+        row.appendChild(contentWrap);
         row.appendChild(controls);
         deckListEl.appendChild(row);
+
+        if (!item.mana_cost || typeof item.cmc !== 'number') {
+          ensureCardData(name, item);
+        }
       });
 
       countEl.textContent = `${totalCards} Card${totalCards === 1 ? '' : 's'}`;
     }
 
-    // Plaintext clipboard export
+    // Export deck as plaintext list to clipboard sorted by mana value then name
     document.getElementById('btn-export').addEventListener('click', () => {
-      const cardNames = Object.keys(deck).sort();
+      const cardNames = getSortedCardNames();
       if (cardNames.length === 0) return;
 
       const exportText = cardNames.map(name => `${deck[name].count} ${name}`).join('\n');
@@ -643,14 +1135,18 @@
 
       const confirmed = window.confirm('Are you sure you want to clear your current decklist? This cannot be undone.');
       if (confirmed) {
+        Object.keys(deck).forEach(name => {
+          recordRecentlyRemoved(name, deck[name].faces, deck[name].mana_cost, deck[name].cmc);
+        });
         deck = {};
         hidePreview();
         saveAndRenderDeck();
       }
     });
 
-    // Initialize sidebar from stored deck
+    // Initialize sidebar and removed list from stored state
     saveAndRenderDeck();
+    renderRecentlyRemoved();
   </script>
 </body>
 </html>
