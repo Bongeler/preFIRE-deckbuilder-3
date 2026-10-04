@@ -137,6 +137,13 @@
       flex-wrap: wrap;
     }
 
+    .controls-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
     .color-toggles {
       display: flex;
       gap: 6px;
@@ -187,6 +194,35 @@
       width: 16px;
       height: 16px;
       accent-color: var(--accent);
+    }
+
+    .sort-control {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .sort-control label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .sort-select {
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 7px 10px;
+      border-radius: 4px;
+      font-size: 13px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .sort-select:focus {
+      border-color: var(--accent);
     }
 
     .search-btn-wrap {
@@ -806,6 +842,12 @@
         gap: 10px;
       }
 
+      .controls-left {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+      }
+
       .color-toggles {
         justify-content: flex-start;
       }
@@ -912,17 +954,26 @@
     </div>
 
     <div class="controls-row">
-      <div class="color-toggles">
-        <button type="button" class="color-toggle" data-color="W">W</button>
-        <button type="button" class="color-toggle" data-color="U">U</button>
-        <button type="button" class="color-toggle" data-color="B">B</button>
-        <button type="button" class="color-toggle" data-color="R">R</button>
-        <button type="button" class="color-toggle" data-color="G">G</button>
-        <button type="button" class="color-toggle" data-color="C">C</button>
-        <label class="all-colors-label">
-          <input type="checkbox" id="match-all-colors">
-          All colors selected
-        </label>
+      <div class="controls-left">
+        <div class="color-toggles">
+          <button type="button" class="color-toggle" data-color="W">W</button>
+          <button type="button" class="color-toggle" data-color="U">U</button>
+          <button type="button" class="color-toggle" data-color="B">B</button>
+          <button type="button" class="color-toggle" data-color="R">R</button>
+          <button type="button" class="color-toggle" data-color="G">G</button>
+          <button type="button" class="color-toggle" data-color="C">C</button>
+          <label class="all-colors-label">
+            <input type="checkbox" id="match-all-colors">
+            All colors selected
+          </label>
+        </div>
+        <div class="sort-control">
+          <label for="search-sort">Sort:</label>
+          <select id="search-sort" class="sort-select">
+            <option value="cmc" selected>Mana Value</option>
+            <option value="name">Name</option>
+          </select>
+        </div>
       </div>
       <div class="search-btn-wrap">
         <button type="button" class="btn-random-cmdr" id="btn-random-cmdr" style="display: none;">Random Commander?</button>
@@ -1086,6 +1137,7 @@
     const tabBtnSearch = document.getElementById('tab-btn-search');
     const tabBtnDeck = document.getElementById('tab-btn-deck');
     const btnRandomCmdr = document.getElementById('btn-random-cmdr');
+    const searchSortSelect = document.getElementById('search-sort');
 
     let currentPreview = { name: '', faces: [], faceIndex: 0 };
 
@@ -1279,6 +1331,10 @@
       });
     });
 
+    searchSortSelect.addEventListener('change', () => {
+      executeSearch();
+    });
+
     document.getElementById('btn-search').addEventListener('click', () => {
       executeSearch();
       if (window.innerWidth <= 768) {
@@ -1339,6 +1395,7 @@
       const supertype = document.getElementById('search-supertype').value.trim();
       const subtype = document.getElementById('search-subtype').value.trim();
       const text = document.getElementById('search-text').value.trim();
+      const sortOrder = searchSortSelect.value || 'cmc';
 
       const activeToggles = Array.from(document.querySelectorAll('.color-toggle.active')).map(btn => btn.dataset.color);
       const colored = activeToggles.filter(c => c !== 'C');
@@ -1365,7 +1422,7 @@
       if (name) queryParts.push(`name:"${name}"`);
       if (supertype) queryParts.push(`t:"${supertype}"`);
       if (subtype) queryParts.push(`t:"${subtype}"`);
-      
+
       // Parse multi-word card text into distinct oracle clauses
       if (text) {
         const terms = text.match(/"[^"]+"|\S+/g) || [];
@@ -1410,7 +1467,7 @@
         emptyState.textContent = 'Searching Scryfall database (Ravnica Allegiance & prior)...';
       }
 
-      const url = `https://api.scryfall.com/cards/search?q=${encodeURIComponent(queryParts.join(' '))}&unique=cards&order=name`;
+      const url = `https://api.scryfall.com/cards/search?q=${encodeURIComponent(queryParts.join(' '))}&unique=cards&order=${sortOrder}&dir=asc`;
 
       try {
         const response = await fetch(url);
