@@ -77,7 +77,6 @@
       gap: 10px;
     }
 
-    /* 2x larger green Saved Decks button */
     .btn-decklists-toggle {
       background-color: #2e7d32;
       border: 1px solid #388e3c;
@@ -955,6 +954,7 @@
       background-color: #4a8be5;
     }
 
+    /* Standard Card Preview (Desktop) */
     #card-preview {
       position: fixed;
       display: none;
@@ -1182,7 +1182,6 @@
         gap: 6px;
       }
 
-      /* Stack sort dropdown on left, suggestion buttons vertically on right */
       .sort-control {
         display: flex;
         justify-content: space-between;
@@ -1284,10 +1283,25 @@
         display: inline-block;
       }
 
+      /* Mobile Card Preview Docked Above Commander Section Layered Over Search */
       #card-preview {
+        display: none;
+        position: fixed;
+        top: 8px;
+        left: 50%;
+        bottom: auto;
+        transform: translateX(-50%) !important;
+        width: auto;
+        max-width: min(84vw, 290px);
+        max-height: calc(100dvh - 190px);
+        aspect-ratio: 488 / 680;
+        object-fit: contain;
+        z-index: 9999;
         pointer-events: auto;
-        width: min(80vw, 280px);
-        box-shadow: 0 0 40px rgba(0, 0, 0, 0.95);
+        border-radius: 12px;
+        border: 2px solid var(--border-color);
+        box-shadow: 0 12px 35px rgba(0, 0, 0, 0.95), 0 0 0 9999px rgba(0, 0, 0, 0.45);
+        background-color: #1a1a1a;
       }
     }
   </style>
@@ -1416,7 +1430,7 @@
 
   <nav class="mobile-tab-nav" id="mobile-tab-nav">
     <button type="button" class="mobile-tab-btn" id="tab-btn-search">Search Cards</button>
-    <button type="button" class="mobile-tab-btn" id="tab-btn-deck">Deck (<span id="mobile-deck-count">0</span>)</button>
+    <button type="button" class="mobile-tab-btn active" id="tab-btn-deck">Deck (<span id="mobile-deck-count">0</span>)</button>
   </nav>
 
   <!-- Saved Decklists Modal -->
@@ -1509,6 +1523,7 @@
     const btnCloseDecklistsModal = document.getElementById('btn-close-decklists-modal');
     const decklistsModalBody = document.getElementById('decklists-modal-body');
     const btnClearListLink = document.getElementById('btn-clear-list-link');
+    const previewEl = document.getElementById('card-preview');
 
     btnLoadMore.addEventListener('click', () => {
       if (isShowingEdhrec) {
@@ -1644,7 +1659,6 @@
       };
     });
 
-    const previewEl = document.getElementById('card-preview');
     const removedPanel = document.getElementById('recently-removed-panel');
     const mainResults = document.getElementById('main-results');
     const asideDeck = document.getElementById('aside-deck');
@@ -1668,7 +1682,6 @@
       }
     }
 
-    // Mobile View Management
     function activateMobileTab(tab) {
       if (tab === 'deck') {
         tabBtnDeck.classList.add('active');
@@ -1688,7 +1701,6 @@
     tabBtnSearch.addEventListener('click', () => activateMobileTab('search'));
     tabBtnDeck.addEventListener('click', () => activateMobileTab('deck'));
 
-    // Check device layout on startup: mobile defaults to Deck pane to choose commander
     if (window.innerWidth <= 768) {
       activateMobileTab('deck');
     } else {
@@ -1697,7 +1709,14 @@
     }
 
     previewEl.addEventListener('click', hidePreview);
+
     document.addEventListener('touchstart', (e) => {
+      if (!e.target.closest('#card-preview') && !e.target.closest('.deck-entry') && !e.target.closest('.card-item')) {
+        hidePreview();
+      }
+    }, { passive: true });
+
+    document.addEventListener('click', (e) => {
       if (!e.target.closest('#card-preview') && !e.target.closest('.deck-entry') && !e.target.closest('.card-item')) {
         hidePreview();
       }
@@ -2081,21 +2100,6 @@
       e.stopPropagation();
       const isOpen = removedPanel.classList.contains('open');
       setRecentlyRemovedOpen(!isOpen);
-    });
-
-    document.addEventListener('click', (e) => {
-      if (removedPanel.classList.contains('open')) {
-        if (!e.target.closest('#recently-removed-panel') && !e.target.closest('#btn-toggle-removed')) {
-          setRecentlyRemovedOpen(false);
-        }
-      }
-    });
-
-    document.getElementById('btn-clear-removed').addEventListener('click', () => {
-      recentlyRemoved = [];
-      localStorage.removeItem('prefire_removed');
-      hidePreview();
-      renderRecentlyRemoved();
     });
 
     document.querySelectorAll('.color-toggle').forEach(button => {
@@ -2928,6 +2932,19 @@
       }
     }
 
+    function handleCardEntryClick(name, targetEl, faces) {
+      const isMobile = window.innerWidth <= 768;
+      if (isMobile) {
+        if (previewEl.style.display === 'block' && currentPreview.name === name) {
+          hidePreview();
+        } else {
+          showPreview(targetEl, name, faces);
+        }
+      } else {
+        flipCard(name, targetEl);
+      }
+    }
+
     function renderCommander() {
       const container = document.getElementById('commander-container');
       const changeBtn = document.getElementById('btn-change-commander');
@@ -2992,10 +3009,15 @@
         row.className = 'deck-entry commander-entry';
         row.dataset.cardName = cmdr.name;
 
-        row.addEventListener('mouseenter', () => showPreview(row, cmdr.name, cmdr.faces));
-        row.addEventListener('mouseleave', hidePreview);
+        row.addEventListener('mouseenter', () => {
+          if (window.innerWidth > 768) showPreview(row, cmdr.name, cmdr.faces);
+        });
+        row.addEventListener('mouseleave', () => {
+          if (window.innerWidth > 768) hidePreview();
+        });
 
-        row.addEventListener('click', () => {
+        row.addEventListener('click', (e) => {
+          e.stopPropagation();
           if (isCommanderSearchMode || isPartnerSearchMode) {
             setCommanderSearchMode(false);
             const resultsGrid = document.getElementById('results-grid');
@@ -3007,11 +3029,7 @@
             emptyState.textContent = 'Search closed. Search engine restored to pre-FIRE pool (Ravnica Allegiance & prior).';
             return;
           }
-          if (window.innerWidth <= 768 && previewEl.style.display === 'none') {
-            showPreview(row, cmdr.name, cmdr.faces);
-          } else {
-            flipCard(cmdr.name, row);
-          }
+          handleCardEntryClick(cmdr.name, row, cmdr.faces);
         });
 
         const contentWrap = document.createElement('div');
@@ -3086,9 +3104,9 @@
 
     function positionPreview(targetElement) {
       if (window.innerWidth <= 768) {
+        previewEl.style.transform = 'translateX(-50%)';
         previewEl.style.left = '50%';
-        previewEl.style.top = '50%';
-        previewEl.style.transform = 'translate(-50%, -50%)';
+        previewEl.style.top = '8px';
         return;
       }
 
@@ -3272,16 +3290,17 @@
         row.className = 'deck-entry';
         row.dataset.cardName = item.name;
 
-        row.addEventListener('mouseenter', () => showPreview(row, item.name, item.faces));
-        row.addEventListener('mouseleave', hidePreview);
+        row.addEventListener('mouseenter', () => {
+          if (window.innerWidth > 768) showPreview(row, item.name, item.faces);
+        });
+        row.addEventListener('mouseleave', () => {
+          if (window.innerWidth > 768) hidePreview();
+        });
 
         row.addEventListener('click', (e) => {
           if (e.target.closest('.btn-readd')) return;
-          if (window.innerWidth <= 768 && previewEl.style.display === 'none') {
-            showPreview(row, item.name, item.faces);
-          } else {
-            flipCard(item.name, row);
-          }
+          e.stopPropagation();
+          handleCardEntryClick(item.name, row, item.faces);
         });
 
         const contentWrap = document.createElement('div');
@@ -3356,16 +3375,17 @@
         row.className = 'deck-entry';
         row.dataset.cardName = name;
 
-        row.addEventListener('mouseenter', () => showPreview(row, name, item.faces));
-        row.addEventListener('mouseleave', hidePreview);
+        row.addEventListener('mouseenter', () => {
+          if (window.innerWidth > 768) showPreview(row, name, item.faces);
+        });
+        row.addEventListener('mouseleave', () => {
+          if (window.innerWidth > 768) hidePreview();
+        });
 
         row.addEventListener('click', (e) => {
           if (e.target.closest('.deck-controls')) return;
-          if (window.innerWidth <= 768 && previewEl.style.display === 'none') {
-            showPreview(row, name, item.faces);
-          } else {
-            flipCard(name, row);
-          }
+          e.stopPropagation();
+          handleCardEntryClick(name, row, item.faces);
         });
 
         const contentWrap = document.createElement('div');
