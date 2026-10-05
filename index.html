@@ -885,7 +885,8 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      flex: 1;
+      flex-shrink: 1;
+      flex-grow: 1;
       min-width: 0;
     }
 
@@ -981,16 +982,24 @@
       background-color: #4a8be5;
     }
 
-    #card-preview {
+    /* Card Preview Wrap and Elements */
+    #card-preview-wrap {
       position: fixed;
       display: none;
+      z-index: 1000;
+    }
+
+    #card-preview {
       width: 240px;
       border-radius: 11px;
       box-shadow: 0 10px 25px rgba(0, 0, 0, 0.85);
-      pointer-events: none;
-      z-index: 1000;
       border: 1px solid var(--border-color);
       background-color: #1a1a1a;
+      display: block;
+    }
+
+    .btn-close-mobile-preview {
+      display: none;
     }
 
     .mobile-tab-nav {
@@ -1440,25 +1449,55 @@
         display: inline-block;
       }
 
-      #card-preview {
+      /* Mobile Card Preview Wrapper */
+      #card-preview-wrap {
         display: none;
         position: fixed;
-        top: 8px;
+        top: 14px;
         left: 50%;
-        bottom: auto;
         transform: translateX(-50%) !important;
         width: auto;
         max-width: min(84vw, 290px);
         max-height: calc(100dvh - 190px);
-        aspect-ratio: 488 / 680;
-        object-fit: contain;
         z-index: 9999;
         pointer-events: auto;
+      }
+
+      #card-preview {
+        width: 100%;
+        max-width: min(84vw, 290px);
+        max-height: calc(100dvh - 190px);
+        aspect-ratio: 488 / 680;
+        object-fit: contain;
         border-radius: 12px;
         border: 2px solid var(--border-color);
         box-shadow: 0 12px 35px rgba(0, 0, 0, 0.95), 0 0 0 9999px rgba(0, 0, 0, 0.45);
         background-color: #1a1a1a;
         cursor: pointer;
+        display: block;
+      }
+
+      .btn-close-mobile-preview {
+        display: flex !important;
+        position: absolute;
+        top: -14px;
+        right: -14px;
+        width: 38px;
+        height: 38px;
+        background-color: rgba(18, 18, 18, 0.92);
+        border: 2px solid #f1c40f;
+        border-radius: 50%;
+        color: #f1c40f;
+        font-size: 22px;
+        font-weight: 900;
+        line-height: 1;
+        cursor: pointer;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.9);
+        z-index: 10001;
+        user-select: none;
+        touch-action: manipulation;
       }
     }
   </style>
@@ -1615,7 +1654,10 @@
     </div>
   </div>
 
-  <img id="card-preview" src="" alt="Card Preview">
+  <div id="card-preview-wrap">
+    <button type="button" class="btn-close-mobile-preview" id="btn-close-mobile-preview" aria-label="Close Preview">✕</button>
+    <img id="card-preview" src="" alt="Card Preview">
+  </div>
 
   <script>
     function parseCmcFromManaCost(manaCost) {
@@ -1695,7 +1737,9 @@
     const btnCloseDecklistsModal = document.getElementById('btn-close-decklists-modal');
     const decklistsModalBody = document.getElementById('decklists-modal-body');
     const btnClearListLink = document.getElementById('btn-clear-list-link');
+    const previewWrapEl = document.getElementById('card-preview-wrap');
     const previewEl = document.getElementById('card-preview');
+    const btnCloseMobilePreview = document.getElementById('btn-close-mobile-preview');
     const excludeLandsCheckbox = document.getElementById('exclude-lands');
     const mobileTitlePopup = document.getElementById('mobile-title-popup');
     const btnMobileViewToggle = document.getElementById('btn-mobile-view-toggle');
@@ -1904,6 +1948,11 @@
       asideDeck.classList.add('mobile-active');
     }
 
+    btnCloseMobilePreview.addEventListener('click', (e) => {
+      e.stopPropagation();
+      hidePreview();
+    });
+
     previewEl.addEventListener('click', (e) => {
       e.stopPropagation();
       if (currentPreview.faces && currentPreview.faces.length > 1) {
@@ -1915,7 +1964,7 @@
     });
 
     document.addEventListener('touchstart', (e) => {
-      if (!e.target.closest('#card-preview') && !e.target.closest('.deck-entry') && !e.target.closest('.card-item')) {
+      if (!e.target.closest('#card-preview-wrap') && !e.target.closest('.deck-entry') && !e.target.closest('.card-item')) {
         hidePreview();
       }
       if (!e.target.closest('#mobile-title-popup') && !e.target.closest('.saved-deck-info')) {
@@ -1924,7 +1973,7 @@
     }, { passive: true });
 
     document.addEventListener('click', (e) => {
-      if (!e.target.closest('#card-preview') && !e.target.closest('.deck-entry') && !e.target.closest('.card-item')) {
+      if (!e.target.closest('#card-preview-wrap') && !e.target.closest('.deck-entry') && !e.target.closest('.card-item')) {
         hidePreview();
       }
       if (!e.target.closest('#mobile-title-popup') && !e.target.closest('.saved-deck-info')) {
@@ -3439,13 +3488,13 @@
 
     function positionPreview(targetElement) {
       if (window.innerWidth <= 768) {
-        previewEl.style.transform = 'translateX(-50%)';
-        previewEl.style.left = '50%';
-        previewEl.style.top = '8px';
+        previewWrapEl.style.transform = 'translateX(-50%)';
+        previewWrapEl.style.left = '50%';
+        previewWrapEl.style.top = '14px';
         return;
       }
 
-      previewEl.style.transform = 'none';
+      previewWrapEl.style.transform = 'none';
       const rowRect = targetElement.getBoundingClientRect();
       const previewWidth = 240;
       const previewHeight = 335;
@@ -3461,8 +3510,8 @@
       }
       if (topPos < 10) topPos = 10;
 
-      previewEl.style.left = `${leftPos}px`;
-      previewEl.style.top = `${topPos}px`;
+      previewWrapEl.style.left = `${leftPos}px`;
+      previewWrapEl.style.top = `${topPos}px`;
     }
 
     async function ensureCardData(name, cardRef) {
@@ -3562,7 +3611,7 @@
 
       previewEl.src = resolvedFaces[0];
       positionPreview(targetEl);
-      previewEl.style.display = 'block';
+      previewWrapEl.style.display = 'block';
 
       const ref = cmdrMatch || (deck[name] || recentlyRemoved.find(c => c.name === name));
       ensureCardData(name, ref).then(updated => {
@@ -3581,7 +3630,7 @@
         cardFaces = await ensureCardData(name, cardRef);
       }
 
-      if (currentPreview.name !== name || previewEl.style.display === 'none') {
+      if (currentPreview.name !== name || previewWrapEl.style.display === 'none') {
         currentPreview = {
           name: name,
           faces: cardFaces,
@@ -3597,11 +3646,11 @@
       }
 
       positionPreview(targetEl);
-      previewEl.style.display = 'block';
+      previewWrapEl.style.display = 'block';
     }
 
     function hidePreview() {
-      previewEl.style.display = 'none';
+      previewWrapEl.style.display = 'none';
       previewEl.src = '';
       currentPreview = { name: '', faces: [], faceIndex: 0 };
     }
