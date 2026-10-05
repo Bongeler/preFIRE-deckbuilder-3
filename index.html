@@ -954,6 +954,7 @@
       background-color: #4a8be5;
     }
 
+    /* Standard Card Preview (Desktop) */
     #card-preview {
       position: fixed;
       display: none;
@@ -1128,6 +1129,56 @@
       color: #ffffff;
     }
 
+    /* Mobile Random Commander Overlay */
+    .mobile-random-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background-color: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(4px);
+      z-index: 10000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .mobile-random-overlay.open {
+      display: flex;
+    }
+
+    .mobile-random-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      max-width: 290px;
+      gap: 10px;
+      box-sizing: border-box;
+    }
+
+    .mobile-random-card-wrap {
+      width: 100%;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 2px solid var(--commander-accent);
+      background-color: #1a1a1a;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.95);
+      cursor: pointer;
+    }
+
+    .mobile-random-card-wrap img {
+      width: 100%;
+      height: auto;
+      display: block;
+      aspect-ratio: 488 / 680;
+      object-fit: contain;
+      max-height: calc(100dvh - 220px);
+      user-select: none;
+    }
+
     @media (max-width: 768px) {
       .mobile-tab-nav {
         display: flex;
@@ -1282,6 +1333,7 @@
         display: inline-block;
       }
 
+      /* Mobile Card Preview Docked Above Commander Section Layered Over Search */
       #card-preview {
         display: none;
         position: fixed;
@@ -1442,6 +1494,17 @@
     </div>
   </div>
 
+  <!-- Mobile Random Commander Modal Overlay -->
+  <div class="mobile-random-overlay" id="mobile-random-overlay">
+    <div class="mobile-random-container" id="mobile-random-container">
+      <button type="button" class="btn-randomize-again" id="btn-mobile-randomize-again">↺ Randomize Again?</button>
+      <div class="mobile-random-card-wrap">
+        <img id="mobile-random-card-img" src="" alt="Random Commander" title="Tap to flip card face">
+      </div>
+      <button type="button" class="btn-set-commander" id="btn-mobile-select-commander" style="width: 100%;">★ Select Commander</button>
+    </div>
+  </div>
+
   <img id="card-preview" src="" alt="Card Preview">
 
   <script>
@@ -1522,6 +1585,12 @@
     const decklistsModalBody = document.getElementById('decklists-modal-body');
     const btnClearListLink = document.getElementById('btn-clear-list-link');
     const previewEl = document.getElementById('card-preview');
+
+    // Mobile random commander overlay elements
+    const mobileRandomOverlay = document.getElementById('mobile-random-overlay');
+    const mobileRandomImg = document.getElementById('mobile-random-card-img');
+    const btnMobileRandomizeAgain = document.getElementById('btn-mobile-randomize-again');
+    const btnMobileSelectCommander = document.getElementById('btn-mobile-select-commander');
 
     btnLoadMore.addEventListener('click', () => {
       if (isShowingEdhrec) {
@@ -1717,6 +1786,13 @@
     document.addEventListener('click', (e) => {
       if (!e.target.closest('#card-preview') && !e.target.closest('.deck-entry') && !e.target.closest('.card-item')) {
         hidePreview();
+      }
+    });
+
+    // Tap outside mobile random commander card dismisses overlay
+    mobileRandomOverlay.addEventListener('click', (e) => {
+      if (e.target === mobileRandomOverlay) {
+        mobileRandomOverlay.classList.remove('open');
       }
     });
 
@@ -2133,7 +2209,7 @@
       setStaplesButtonState(false);
       executeRandomCommander();
       if (window.innerWidth <= 768) {
-        activateMobileTab('search');
+        // Desktop navigates tabs, mobile retains current view and brings up overlay
       }
     });
 
@@ -2607,11 +2683,14 @@
 
       const resultsGrid = document.getElementById('results-grid');
       const emptyState = document.getElementById('empty-state');
+      const isMobile = window.innerWidth <= 768;
 
-      resultsGrid.innerHTML = '';
-      loadMoreWrap.style.display = 'none';
-      emptyState.style.display = 'block';
-      emptyState.textContent = 'Selecting a random commander...';
+      if (!isMobile) {
+        resultsGrid.innerHTML = '';
+        loadMoreWrap.style.display = 'none';
+        emptyState.style.display = 'block';
+        emptyState.textContent = 'Selecting a random commander...';
+      }
 
       const randomUrl = `https://api.scryfall.com/cards/random?q=${encodeURIComponent(queryParts.join(' '))}`;
 
@@ -2620,20 +2699,73 @@
         const card = await response.json();
 
         if (response.status === 404 || !card || card.object !== 'card') {
-          emptyState.textContent = 'No matching commanders found for current filters.';
+          if (!isMobile) emptyState.textContent = 'No matching commanders found for current filters.';
           return;
         }
 
         if (!response.ok) {
-          emptyState.textContent = card.details || 'Error querying Scryfall API.';
+          if (!isMobile) emptyState.textContent = card.details || 'Error querying Scryfall API.';
           return;
         }
 
-        emptyState.style.display = 'none';
-        renderSingleRandomCommander(card);
+        if (isMobile) {
+          renderMobileRandomCommander(card);
+        } else {
+          emptyState.style.display = 'none';
+          renderSingleRandomCommander(card);
+        }
       } catch (err) {
-        emptyState.textContent = 'Network error. Please check your connection.';
+        if (!isMobile) emptyState.textContent = 'Network error. Please check your connection.';
       }
+    }
+
+    function renderMobileRandomCommander(card) {
+      let faces = [];
+      if (card.card_faces && card.card_faces.length > 1 && card.card_faces[0].image_uris) {
+        faces = card.card_faces.map(f => f.image_uris?.normal).filter(Boolean);
+      } else if (card.image_uris?.normal) {
+        faces = [card.image_uris.normal];
+      }
+      if (faces.length === 0) return;
+
+      let manaCost = card.mana_cost;
+      if (!manaCost && card.card_faces && card.card_faces.length > 0) {
+        manaCost = card.card_faces.map(f => f.mana_cost).filter(Boolean).join(' // ');
+      }
+      manaCost = manaCost || '';
+      const cmc = (typeof card.cmc === 'number') ? card.cmc : parseCmcFromManaCost(manaCost);
+
+      mobileRandomImg.src = faces[0];
+      mobileRandomImg.dataset.faceIndex = "0";
+
+      if (faces.length > 1) {
+        mobileRandomImg.onclick = () => {
+          let idx = parseInt(mobileRandomImg.dataset.faceIndex, 10);
+          idx = (idx + 1) % faces.length;
+          mobileRandomImg.dataset.faceIndex = idx;
+          mobileRandomImg.src = faces[idx];
+        };
+      } else {
+        mobileRandomImg.onclick = null;
+      }
+
+      btnMobileRandomizeAgain.onclick = () => executeRandomCommander();
+
+      if (isPartnerSearchMode) {
+        btnMobileSelectCommander.textContent = '★ Select Partner';
+        btnMobileSelectCommander.onclick = () => {
+          mobileRandomOverlay.classList.remove('open');
+          selectPartner(card, faces, manaCost, cmc);
+        };
+      } else {
+        btnMobileSelectCommander.textContent = '★ Select Commander';
+        btnMobileSelectCommander.onclick = () => {
+          mobileRandomOverlay.classList.remove('open');
+          selectCommander(card, faces, manaCost, cmc);
+        };
+      }
+
+      mobileRandomOverlay.classList.add('open');
     }
 
     function renderSingleRandomCommander(card) {
