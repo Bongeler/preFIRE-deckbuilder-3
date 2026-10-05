@@ -272,6 +272,12 @@
       border-color: var(--accent);
     }
 
+    .suggestion-buttons-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
     .btn-edhrec-toggle {
       background-color: var(--cyan-btn);
       color: #121212;
@@ -1130,14 +1136,24 @@
 
       header {
         padding: 6px 10px;
-        max-height: 38vh;
+        max-height: 42vh;
         overflow-y: auto;
         gap: 6px;
       }
 
+      .search-mode-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .header-top-actions {
+        margin-left: auto;
+      }
+
       .btn-decklists-toggle {
-        padding: 6px 14px;
-        font-size: 12px;
+        padding: 6px 12px;
+        font-size: 11px;
       }
 
       .search-inputs {
@@ -1162,8 +1178,40 @@
 
       .controls-left {
         flex-direction: column;
-        align-items: flex-start;
+        align-items: stretch;
         gap: 6px;
+      }
+
+      /* Stack sort dropdown on left, suggestion buttons vertically on right */
+      .sort-control {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        width: 100%;
+        gap: 8px;
+      }
+
+      .sort-left-group {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        flex-shrink: 0;
+      }
+
+      .suggestion-buttons-wrap {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        align-items: stretch;
+        flex: 1;
+        max-width: 185px;
+      }
+
+      .btn-edhrec-toggle, .btn-staples-toggle {
+        padding: 5px 8px;
+        font-size: 10px;
+        text-align: center;
+        width: 100%;
       }
 
       .color-toggles {
@@ -1298,13 +1346,17 @@
           </label>
         </div>
         <div class="sort-control">
-          <label for="search-sort">Sort:</label>
-          <select id="search-sort" class="sort-select">
-            <option value="cmc" selected>Mana Value</option>
-            <option value="name">Name</option>
-          </select>
-          <button type="button" class="btn-edhrec-toggle" id="btn-edhrec-toggle">Open EDHREC Suggestions</button>
-          <button type="button" class="btn-staples-toggle" id="btn-staples-toggle">Commander Staples</button>
+          <div class="sort-left-group">
+            <label for="search-sort">Sort:</label>
+            <select id="search-sort" class="sort-select">
+              <option value="cmc" selected>Mana Value</option>
+              <option value="name">Name</option>
+            </select>
+          </div>
+          <div class="suggestion-buttons-wrap">
+            <button type="button" class="btn-edhrec-toggle" id="btn-edhrec-toggle">Open EDHREC Suggestions</button>
+            <button type="button" class="btn-staples-toggle" id="btn-staples-toggle">Commander Staples</button>
+          </div>
         </div>
       </div>
       <div class="search-btn-wrap">
@@ -1315,7 +1367,7 @@
   </header>
 
   <div class="workspace">
-    <main id="main-results" class="mobile-active">
+    <main id="main-results">
       <div class="results-grid" id="results-grid"></div>
       <div class="empty-state" id="empty-state">No search performed yet. Enter terms above and click Search.</div>
       <div class="load-more-wrap" id="load-more-wrap">
@@ -1363,7 +1415,7 @@
   </div>
 
   <nav class="mobile-tab-nav" id="mobile-tab-nav">
-    <button type="button" class="mobile-tab-btn active" id="tab-btn-search">Search Cards</button>
+    <button type="button" class="mobile-tab-btn" id="tab-btn-search">Search Cards</button>
     <button type="button" class="mobile-tab-btn" id="tab-btn-deck">Deck (<span id="mobile-deck-count">0</span>)</button>
   </nav>
 
@@ -1616,22 +1668,33 @@
       }
     }
 
-    tabBtnSearch.addEventListener('click', () => {
-      tabBtnSearch.classList.add('active');
-      tabBtnDeck.classList.remove('active');
-      mainResults.classList.add('mobile-active');
-      asideDeck.classList.remove('mobile-active');
+    // Mobile View Management
+    function activateMobileTab(tab) {
+      if (tab === 'deck') {
+        tabBtnDeck.classList.add('active');
+        tabBtnSearch.classList.remove('active');
+        asideDeck.classList.add('mobile-active');
+        mainResults.classList.remove('mobile-active');
+      } else {
+        tabBtnSearch.classList.add('active');
+        tabBtnDeck.classList.remove('active');
+        mainResults.classList.add('mobile-active');
+        asideDeck.classList.remove('mobile-active');
+      }
       setRecentlyRemovedOpen(false);
       hidePreview();
-    });
+    }
 
-    tabBtnDeck.addEventListener('click', () => {
-      tabBtnDeck.classList.add('active');
-      tabBtnSearch.classList.remove('active');
+    tabBtnSearch.addEventListener('click', () => activateMobileTab('search'));
+    tabBtnDeck.addEventListener('click', () => activateMobileTab('deck'));
+
+    // Check device layout on startup: mobile defaults to Deck pane to choose commander
+    if (window.innerWidth <= 768) {
+      activateMobileTab('deck');
+    } else {
+      mainResults.classList.add('mobile-active');
       asideDeck.classList.add('mobile-active');
-      mainResults.classList.remove('mobile-active');
-      hidePreview();
-    });
+    }
 
     previewEl.addEventListener('click', hidePreview);
     document.addEventListener('touchstart', (e) => {
@@ -1685,7 +1748,7 @@
         executeEdhrecSearch();
       }
       if (window.innerWidth <= 768) {
-        tabBtnSearch.click();
+        activateMobileTab('search');
       }
     });
 
@@ -1704,7 +1767,7 @@
         executeSearch();
       }
       if (window.innerWidth <= 768) {
-        tabBtnSearch.click();
+        activateMobileTab('search');
       }
     });
 
@@ -1866,7 +1929,6 @@
       saveCurrentDecklist();
     });
 
-    // Clear List with confirmation prompt
     btnClearListLink.addEventListener('click', () => {
       if (Object.keys(deck).length === 0) return;
       const confirmClear = window.confirm('Are you sure you want to clear your current decklist? (Cards will still be recoverable in Recently Removed).');
@@ -2001,7 +2063,7 @@
       renderCommander();
 
       if (active && window.innerWidth <= 768) {
-        tabBtnSearch.click();
+        activateMobileTab('search');
       }
     }
 
@@ -2060,7 +2122,7 @@
       setStaplesButtonState(false);
       executeSearch();
       if (window.innerWidth <= 768) {
-        tabBtnSearch.click();
+        activateMobileTab('search');
       }
     });
 
@@ -2069,7 +2131,7 @@
       setStaplesButtonState(false);
       executeRandomCommander();
       if (window.innerWidth <= 768) {
-        tabBtnSearch.click();
+        activateMobileTab('search');
       }
     });
 
@@ -2082,7 +2144,7 @@
             executeSearch();
           }
           if (window.innerWidth <= 768) {
-            tabBtnSearch.click();
+            activateMobileTab('search');
           }
         }
       });
@@ -2793,7 +2855,7 @@
           renderCommander();
           executeSearch();
           if (window.innerWidth <= 768) {
-            tabBtnSearch.click();
+            activateMobileTab('search');
           }
           return;
         }
@@ -2862,7 +2924,7 @@
       renderCommander();
       executeSearch();
       if (window.innerWidth <= 768) {
-        tabBtnSearch.click();
+        activateMobileTab('search');
       }
     }
 
