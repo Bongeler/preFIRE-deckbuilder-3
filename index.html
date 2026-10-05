@@ -1411,7 +1411,7 @@
       </div>
 
       <div class="deck-header">
-        <h3>Current Deck</h3>
+        <h3>Current List</h3>
         <div class="deck-header-right">
           <button type="button" class="btn-clear-list-link" id="btn-clear-list-link">Clear List?</button>
           <span id="deck-count" style="color: var(--text-muted); font-size: 13px;">0 Cards</span>
@@ -1950,7 +1950,7 @@
 
     btnClearListLink.addEventListener('click', () => {
       if (Object.keys(deck).length === 0) return;
-      const confirmClear = window.confirm('Are you sure you want to clear your current decklist? (Cards will still be recoverable in Recently Removed).');
+      const confirmClear = window.confirm('Are you sure you want to clear your current list? (Cards will still be recoverable in Recently Removed).');
       if (confirmClear) {
         Object.keys(deck).forEach(name => {
           recordRecentlyRemoved(name, deck[name].faces, deck[name].mana_cost, deck[name].cmc);
