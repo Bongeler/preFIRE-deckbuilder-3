@@ -771,20 +771,15 @@
       flex-shrink: 0;
     }
 
-    .deck-header-right {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
     .btn-clear-list-link {
       background: none;
       border: none;
       color: #e57373;
       text-decoration: underline;
-      font-size: 11px;
+      font-size: 12px;
+      font-weight: 600;
       cursor: pointer;
-      padding: 2px 4px;
+      padding: 2px 0;
       transition: color 0.15s ease;
     }
 
@@ -1034,6 +1029,7 @@
       flex-direction: column;
       box-shadow: 0 12px 40px rgba(0, 0, 0, 0.85);
       overflow: hidden;
+      position: relative;
     }
 
     .decklists-header {
@@ -1079,6 +1075,7 @@
       padding: 8px 12px;
       border-radius: 4px;
       gap: 10px;
+      position: relative;
     }
 
     .saved-deck-info {
@@ -1086,6 +1083,7 @@
       flex-direction: column;
       min-width: 0;
       flex: 1;
+      cursor: pointer;
     }
 
     .saved-deck-title {
@@ -1136,6 +1134,29 @@
     .btn-saved-delete:hover {
       background-color: var(--red-btn);
       color: #ffffff;
+    }
+
+    /* Compact Mobile Title Popup Bar */
+    #mobile-title-popup {
+      display: none;
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%);
+      background-color: #2c2c2c;
+      border: 1px solid var(--commander-accent);
+      color: #ffffff;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      z-index: 10005;
+      max-width: 88vw;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.7);
+      text-align: center;
+      line-height: 1.35;
+      word-break: break-word;
+      pointer-events: auto;
     }
 
     .mobile-random-overlay {
@@ -1240,7 +1261,6 @@
         gap: 6px;
       }
 
-      /* Single 3-column row: Sort dropdown (left) | Stacked Exclude Lands (middle) | Stacked Suggestions/Staples (right) */
       .sort-control {
         display: flex;
         flex-direction: row;
@@ -1498,11 +1518,8 @@
       </div>
 
       <div class="deck-header">
-        <h3>Card List</h3>
-        <div class="deck-header-right">
-          <button type="button" class="btn-clear-list-link" id="btn-clear-list-link">Clear List?</button>
-          <span id="deck-count" style="color: var(--text-muted); font-size: 13px;">0 Cards</span>
-        </div>
+        <button type="button" class="btn-clear-list-link" id="btn-clear-list-link">Clear List?</button>
+        <span id="deck-count" style="color: var(--text-muted); font-size: 13px;">0 Cards</span>
       </div>
       <div class="deck-list" id="deck-list"></div>
       <div class="deck-removed-bar">
@@ -1529,6 +1546,8 @@
       <div class="decklists-body" id="decklists-modal-body"></div>
     </div>
   </div>
+
+  <div id="mobile-title-popup"></div>
 
   <div class="mobile-random-overlay" id="mobile-random-overlay">
     <div class="mobile-random-container" id="mobile-random-container">
@@ -1621,6 +1640,7 @@
     const btnClearListLink = document.getElementById('btn-clear-list-link');
     const previewEl = document.getElementById('card-preview');
     const excludeLandsCheckbox = document.getElementById('exclude-lands');
+    const mobileTitlePopup = document.getElementById('mobile-title-popup');
 
     const mobileRandomOverlay = document.getElementById('mobile-random-overlay');
     const mobileRandomImg = document.getElementById('mobile-random-card-img');
@@ -1816,11 +1836,17 @@
       if (!e.target.closest('#card-preview') && !e.target.closest('.deck-entry') && !e.target.closest('.card-item')) {
         hidePreview();
       }
+      if (!e.target.closest('#mobile-title-popup') && !e.target.closest('.saved-deck-info')) {
+        hideMobileTitlePopup();
+      }
     }, { passive: true });
 
     document.addEventListener('click', (e) => {
       if (!e.target.closest('#card-preview') && !e.target.closest('.deck-entry') && !e.target.closest('.card-item')) {
         hidePreview();
+      }
+      if (!e.target.closest('#mobile-title-popup') && !e.target.closest('.saved-deck-info')) {
+        hideMobileTitlePopup();
       }
     });
 
@@ -1870,6 +1896,7 @@
           alert('Please choose a commander first to view EDHREC recommendations.');
           return;
         }
+        clearSearchInputs();
         setStaplesButtonState(false);
         setEdhrecButtonState(true);
         executeEdhrecSearch();
@@ -1889,6 +1916,7 @@
         emptyState.style.display = 'block';
         emptyState.textContent = 'Closed Commander Staples. Enter terms above and click Search.';
       } else {
+        clearSearchInputs();
         setEdhrecButtonState(false);
         setStaplesButtonState(true);
         executeSearch();
@@ -1942,9 +1970,29 @@
       setTimeout(() => { btn.textContent = originalText; }, 1500);
     }
 
+    function hideMobileTitlePopup() {
+      if (mobileTitlePopup) {
+        mobileTitlePopup.style.display = 'none';
+        mobileTitlePopup.textContent = '';
+      }
+    }
+
+    function showMobileTitlePopup(fullTitle) {
+      if (!mobileTitlePopup) return;
+      if (mobileTitlePopup.style.display === 'block' && mobileTitlePopup.textContent === fullTitle) {
+        hideMobileTitlePopup();
+        return;
+      }
+      mobileTitlePopup.textContent = fullTitle;
+      mobileTitlePopup.style.display = 'block';
+    }
+
+    mobileTitlePopup.addEventListener('click', hideMobileTitlePopup);
+
     function renderDecklistsModal() {
       const list = getSavedDecklists();
       decklistsModalBody.innerHTML = '';
+      hideMobileTitlePopup();
 
       if (list.length === 0) {
         decklistsModalBody.innerHTML = '<div style="color: var(--text-muted); text-align: center; padding: 25px;">No saved lists yet. Use "Save List" to store your lists.</div>';
@@ -1969,6 +2017,13 @@
 
         info.appendChild(title);
         info.appendChild(meta);
+
+        info.addEventListener('click', (e) => {
+          if (window.innerWidth <= 768) {
+            e.stopPropagation();
+            showMobileTitlePopup(item.title);
+          }
+        });
 
         const actions = document.createElement('div');
         actions.className = 'saved-deck-actions';
@@ -2013,6 +2068,7 @@
       localStorage.setItem('prefire_commanders', JSON.stringify(commanders));
 
       markCurrentStateSaved();
+      hideMobileTitlePopup();
       decklistsModal.classList.remove('open');
 
       setCommanderSearchMode(false);
@@ -2033,6 +2089,7 @@
       if (confirmDel) {
         list.splice(index, 1);
         localStorage.setItem('prefire_saved_decklists', JSON.stringify(list));
+        hideMobileTitlePopup();
         renderDecklistsModal();
       }
     }
@@ -2043,11 +2100,13 @@
     });
 
     btnCloseDecklistsModal.addEventListener('click', () => {
+      hideMobileTitlePopup();
       decklistsModal.classList.remove('open');
     });
 
     decklistsModal.addEventListener('click', (e) => {
       if (e.target === decklistsModal) {
+        hideMobileTitlePopup();
         decklistsModal.classList.remove('open');
       }
     });
