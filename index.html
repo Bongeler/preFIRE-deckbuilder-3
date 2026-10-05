@@ -1985,7 +1985,7 @@
     }, { passive: true });
 
     function getNavigableDeckCardNames() {
-      return getSortedCardNames();
+      return getSortedCardNames(); // Only main card list entries, excluding commanders
     }
 
     function navigatePreviewCard(direction) {
@@ -2000,13 +2000,13 @@
         if (currentIndex < cardNames.length - 1) {
           nextIndex = currentIndex + 1;
         } else {
-          return;
+          return; // Stop at bottom boundary
         }
       } else {
         if (currentIndex > 0) {
           nextIndex = currentIndex - 1;
         } else {
-          return;
+          return; // Stop at top boundary
         }
       }
 
@@ -2102,55 +2102,9 @@
       emptyState.style.display = 'block';
       emptyState.textContent = 'Loading top EDHREC commanders...';
 
-      const name = document.getElementById('search-name').value.trim();
-      const supertype = document.getElementById('search-supertype').value.trim();
-      const subtype = document.getElementById('search-subtype').value.trim();
-      const text = document.getElementById('search-text').value.trim();
       const excludeLands = excludeLandsCheckbox.checked;
-
-      const activeToggles = Array.from(document.querySelectorAll('.color-toggle.active')).map(btn => btn.dataset.color);
-      const colored = activeToggles.filter(c => c !== 'C');
-      const hasColorless = activeToggles.includes('C');
-      const matchAllColors = document.getElementById('match-all-colors').checked;
-
-      let queryParts = ['(is:commander or (is:front t:legendary t:vehicle))', '-name:"Balamb Garden"', 'f:commander'];
-      if (commanderPoolMode === 'prefire') {
-        queryParts.push('date<=rna');
-      }
-      if (excludeLands) {
-        queryParts.push('-t:land');
-      }
-
-      if (name) queryParts.push(`name:"${name}"`);
-      if (supertype) queryParts.push(`t:"${supertype}"`);
-      if (subtype) queryParts.push(`t:"${subtype}"`);
-
-      if (text) {
-        const terms = text.match(/"[^"]+"|\S+/g) || [];
-        terms.forEach(term => {
-          const cleanTerm = term.replace(/^"|"$/g, '').trim();
-          if (cleanTerm) {
-            queryParts.push(`o:"${cleanTerm}"`);
-          }
-        });
-      }
-
-      if (activeToggles.length > 0) {
-        if (activeToggles.length === 1 && hasColorless) {
-          queryParts.push('id:c');
-        } else if (colored.length > 0) {
-          const colStr = colored.join('').toLowerCase();
-          if (matchAllColors) {
-            queryParts.push(`id>=${colStr} id<=${colStr}`);
-          } else {
-            if (!hasColorless) {
-              queryParts.push(`id<=${colStr} -id:c`);
-            } else {
-              queryParts.push(`id<=${colStr}`);
-            }
-          }
-        }
-      }
+      let queryParts = ['(is:commander or (is:front t:legendary t:vehicle))', '-name:"Balamb Garden"', 'f:commander', 'date<=rna'];
+      if (excludeLands) queryParts.push('-t:land');
 
       const url = `https://api.scryfall.com/cards/search?q=${encodeURIComponent(queryParts.join(' '))}&unique=cards&order=edhrec&dir=asc`;
 
@@ -2159,7 +2113,7 @@
         const data = await response.json();
 
         if (response.status === 404 || !data.data || data.data.length === 0) {
-          emptyState.textContent = 'No matching commanders found for current filters.';
+          emptyState.textContent = 'No matching commanders found.';
           return;
         }
 
