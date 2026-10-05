@@ -2078,18 +2078,60 @@
         emptyState.textContent = 'Closed EDHREC suggestions. Enter terms above and click Search.';
       } else {
         if (commanders.length === 0) {
-          alert('Please choose a commander first to load EDHREC recommendations.');
-          return;
+          // If no commander is chosen, load the top 75 EDHREC commanders in order!
+          setStaplesButtonState(false);
+          setEdhrecButtonState(true);
+          executeTopCommandersSearch();
+        } else {
+          clearSearchInputs();
+          setStaplesButtonState(false);
+          setEdhrecButtonState(true);
+          executeEdhrecSearch();
         }
-        clearSearchInputs();
-        setStaplesButtonState(false);
-        setEdhrecButtonState(true);
-        executeEdhrecSearch();
       }
       if (window.innerWidth <= 768) {
         setMobileTab('search');
       }
     });
+
+    async function executeTopCommandersSearch() {
+      const resultsGrid = document.getElementById('results-grid');
+      const emptyState = document.getElementById('empty-state');
+
+      resultsGrid.innerHTML = '';
+      loadMoreWrap.style.display = 'none';
+      emptyState.style.display = 'block';
+      emptyState.textContent = 'Loading top EDHREC commanders...';
+
+      const excludeLands = excludeLandsCheckbox.checked;
+      let queryParts = ['(is:commander or (is:front t:legendary t:vehicle))', '-name:"Balamb Garden"', 'f:commander', 'date<=rna'];
+      if (excludeLands) queryParts.push('-t:land');
+
+      const url = `https://api.scryfall.com/cards/search?q=${encodeURIComponent(queryParts.join(' '))}&unique=cards&order=edhrec&dir=asc`;
+
+      try {
+        const response = await fetch(url);
+        const data = await response.json();
+
+        if (response.status === 404 || !data.data || data.data.length === 0) {
+          emptyState.textContent = 'No matching commanders found.';
+          return;
+        }
+
+        if (!response.ok) {
+          emptyState.textContent = data.details || 'Error querying Scryfall API.';
+          return;
+        }
+
+        const cards = data.data.slice(0, 75);
+        nextSearchPageUrl = null; // Top 75 capped
+
+        emptyState.style.display = 'none';
+        renderResults(cards, false);
+      } catch (err) {
+        emptyState.textContent = 'Network error. Please check your connection.';
+      }
+    }
 
     btnStaplesToggle.addEventListener('click', () => {
       if (isShowingStaples) {
