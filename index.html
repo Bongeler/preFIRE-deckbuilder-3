@@ -1449,15 +1449,15 @@
         display: inline-block;
       }
 
-      /* Full-size preview on mobile without desktop 240px clipping */
+      /* Full-size preview on mobile restored to previous large scale */
       #card-preview-wrap {
         display: none;
         position: fixed;
-        top: 36px;
+        top: 28px;
         left: 50%;
         transform: translateX(-50%) !important;
         width: min(88vw, 360px);
-        max-height: calc(100dvh - 110px);
+        max-height: calc(100dvh - 100px);
         z-index: 9999;
         pointer-events: auto;
         overflow: visible;
@@ -1466,7 +1466,7 @@
       #card-preview {
         width: 100% !important;
         height: auto !important;
-        max-height: calc(100dvh - 110px);
+        max-height: calc(100dvh - 100px);
         aspect-ratio: 488 / 680;
         object-fit: contain;
         border-radius: 14px;
@@ -1477,19 +1477,19 @@
         display: block;
       }
 
-      /* Floating yellow X placed completely outside the top-right corner */
+      /* Yellow X moved further outside the top-right corner */
       .btn-close-mobile-preview {
         display: flex !important;
         position: absolute;
-        top: -18px;
-        right: -18px;
-        width: 44px;
-        height: 44px;
+        top: -26px;
+        right: -26px;
+        width: 48px;
+        height: 48px;
         background-color: rgba(18, 18, 18, 0.96);
         border: 2px solid #f1c40f;
         border-radius: 50%;
         color: #f1c40f;
-        font-size: 24px;
+        font-size: 26px;
         font-weight: 900;
         line-height: 1;
         cursor: pointer;
@@ -1963,6 +1963,63 @@
         hidePreview();
       }
     });
+
+    // --- Touch Swipe Navigation for Mobile Preview Pane ---
+    let touchStartY = 0;
+    let touchEndY = 0;
+
+    previewWrapEl.addEventListener('touchstart', (e) => {
+      if (window.innerWidth <= 768 && e.touches.length === 1) {
+        touchStartY = e.touches[0].clientY;
+      }
+    }, { passive: true });
+
+    previewWrapEl.addEventListener('touchend', (e) => {
+      if (window.innerWidth <= 768 && e.changedTouches.length === 1) {
+        touchEndY = e.changedTouches[0].clientY;
+        const deltaY = touchEndY - touchStartY;
+        const threshold = 40; // minimum distance for swipe
+
+        if (Math.abs(deltaY) > threshold) {
+          navigatePreviewCard(deltaY < 0 ? 'next' : 'prev');
+        }
+      }
+    }, { passive: true });
+
+    function getAllNavigableCardNames() {
+      let list = [];
+      commanders.forEach(c => list.push({ name: c.name, faces: c.faces, isCommander: true }));
+      const sortedDeckNames = getSortedCardNames();
+      sortedDeckNames.forEach(name => {
+        list.push({ name: name, faces: deck[name].faces, isCommander: false });
+      });
+      return list;
+    }
+
+    function navigatePreviewCard(direction) {
+      const items = getAllNavigableCardNames();
+      if (items.length <= 1) return;
+
+      const currentIndex = items.findIndex(item => item.name === currentPreview.name);
+      if (currentIndex === -1) return;
+
+      let nextIndex;
+      if (direction === 'next') {
+        nextIndex = (currentIndex + 1) % items.length;
+      } else {
+        nextIndex = (currentIndex - 1 + items.length) % items.length;
+      }
+
+      const targetItem = items[nextIndex];
+      // Find matching row element in DOM to position/preview
+      let targetRow = document.querySelector(`.deck-entry[data-card-name="${CSS.escape(targetItem.name)}"]`);
+      if (!targetRow) {
+        targetRow = document.querySelector('.commander-entry');
+      }
+      if (targetRow) {
+        showPreview(targetRow, targetItem.name, targetItem.faces);
+      }
+    }
 
     document.addEventListener('touchstart', (e) => {
       if (!e.target.closest('#card-preview-wrap') && !e.target.closest('.deck-entry') && !e.target.closest('.card-item')) {
@@ -3491,7 +3548,7 @@
       if (window.innerWidth <= 768) {
         previewWrapEl.style.transform = 'translateX(-50%)';
         previewWrapEl.style.left = '50%';
-        previewWrapEl.style.top = '36px';
+        previewWrapEl.style.top = '28px';
         return;
       }
 
