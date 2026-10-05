@@ -74,26 +74,28 @@
     .header-top-actions {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
     }
 
+    /* 2x larger green Saved Decks button */
     .btn-decklists-toggle {
-      background-color: #333333;
-      border: 1px solid var(--border-color);
-      color: var(--text-main);
-      padding: 4px 10px;
-      border-radius: 4px;
+      background-color: #2e7d32;
+      border: 1px solid #388e3c;
+      color: #ffffff;
+      padding: 8px 20px;
+      border-radius: 6px;
       cursor: pointer;
-      font-size: 11px;
-      font-weight: 700;
+      font-size: 14px;
+      font-weight: 800;
       text-transform: uppercase;
-      letter-spacing: 0.5px;
-      transition: background-color 0.15s ease, border-color 0.15s ease;
+      letter-spacing: 0.8px;
+      transition: background-color 0.15s ease, filter 0.15s ease;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
     }
 
     .btn-decklists-toggle:hover {
-      background-color: #444444;
-      border-color: var(--accent);
+      background-color: #388e3c;
+      filter: brightness(1.1);
     }
 
     #cmdr-pool-toggle-group {
@@ -753,6 +755,27 @@
       flex-shrink: 0;
     }
 
+    .deck-header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-clear-list-link {
+      background: none;
+      border: none;
+      color: #e57373;
+      text-decoration: underline;
+      font-size: 11px;
+      cursor: pointer;
+      padding: 2px 4px;
+      transition: color 0.15s ease;
+    }
+
+    .btn-clear-list-link:hover {
+      color: #ff5252;
+    }
+
     .deck-list {
       flex: 1;
       overflow-y: auto;
@@ -966,7 +989,7 @@
       border-top: 2px solid var(--accent);
     }
 
-    /* Decklists Manager Modal */
+    /* Saved Decklists Modal */
     .decklists-modal {
       position: fixed;
       top: 0;
@@ -1112,6 +1135,11 @@
         gap: 6px;
       }
 
+      .btn-decklists-toggle {
+        padding: 6px 14px;
+        font-size: 12px;
+      }
+
       .search-inputs {
         gap: 6px;
       }
@@ -1225,7 +1253,7 @@
         <strong id="search-mode-label" class="search-mode-badge" style="color: var(--accent);">Pre-FIRE (Ravnica Allegiance &amp; Prior)</strong>
       </div>
       <div class="header-top-actions">
-        <button type="button" class="btn-decklists-toggle" id="btn-decklists-toggle">Decklists</button>
+        <button type="button" class="btn-decklists-toggle" id="btn-decklists-toggle">Saved Decks</button>
         <div id="cmdr-pool-toggle-group">
           <span style="font-size: 11px; text-transform: uppercase; color: var(--notice-green); font-weight: 700; letter-spacing: 0.5px;">COMMANDER POOL:</span>
           <div class="cmdr-toggle-pill-group">
@@ -1318,7 +1346,10 @@
 
       <div class="deck-header">
         <h3>Current Deck</h3>
-        <span id="deck-count" style="color: var(--text-muted); font-size: 13px;">0 Cards</span>
+        <div class="deck-header-right">
+          <button type="button" class="btn-clear-list-link" id="btn-clear-list-link">Clear List?</button>
+          <span id="deck-count" style="color: var(--text-muted); font-size: 13px;">0 Cards</span>
+        </div>
       </div>
       <div class="deck-list" id="deck-list"></div>
       <div class="deck-removed-bar">
@@ -1425,6 +1456,7 @@
     const decklistsModal = document.getElementById('decklists-modal');
     const btnCloseDecklistsModal = document.getElementById('btn-close-decklists-modal');
     const decklistsModalBody = document.getElementById('decklists-modal-body');
+    const btnClearListLink = document.getElementById('btn-clear-list-link');
 
     btnLoadMore.addEventListener('click', () => {
       if (isShowingEdhrec) {
@@ -1525,7 +1557,6 @@
       }
     }
 
-    // State baseline for unsaved change detection
     let lastSavedStateSnapshot = JSON.stringify({ deck, commanders });
 
     function hasUnsavedChanges() {
@@ -1677,7 +1708,6 @@
       }
     });
 
-    // Decklists Management & Persistence
     function getSavedDecklists() {
       try {
         return JSON.parse(localStorage.getItem('prefire_saved_decklists') || '[]');
@@ -1834,6 +1864,21 @@
 
     document.getElementById('btn-save-deck').addEventListener('click', () => {
       saveCurrentDecklist();
+    });
+
+    // Clear List with confirmation prompt
+    btnClearListLink.addEventListener('click', () => {
+      if (Object.keys(deck).length === 0) return;
+      const confirmClear = window.confirm('Are you sure you want to clear your current decklist? (Cards will still be recoverable in Recently Removed).');
+      if (confirmClear) {
+        Object.keys(deck).forEach(name => {
+          recordRecentlyRemoved(name, deck[name].faces, deck[name].mana_cost, deck[name].cmc);
+        });
+        deck = {};
+        hidePreview();
+        saveAndRenderDeck();
+        syncSearchDeckState();
+      }
     });
 
     function detectPartner(card) {
