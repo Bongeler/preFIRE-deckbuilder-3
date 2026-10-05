@@ -71,6 +71,31 @@
       font-size: 11px;
     }
 
+    .header-top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-decklists-toggle {
+      background-color: #333333;
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 4px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-decklists-toggle:hover {
+      background-color: #444444;
+      border-color: var(--accent);
+    }
+
     #cmdr-pool-toggle-group {
       display: none;
       align-items: center;
@@ -884,9 +909,9 @@
       filter: brightness(1.1);
     }
 
-    .btn-clear {
+    .btn-save-deck {
       flex: 1;
-      background-color: #c62828;
+      background-color: #3a7bd5;
       color: white;
       border: none;
       padding: 10px;
@@ -894,10 +919,11 @@
       cursor: pointer;
       font-weight: 600;
       font-size: 13px;
+      transition: background-color 0.15s ease;
     }
 
-    .btn-clear:hover {
-      filter: brightness(1.1);
+    .btn-save-deck:hover {
+      background-color: #4a8be5;
     }
 
     #card-preview {
@@ -938,6 +964,140 @@
       color: #ffffff;
       background-color: var(--bg-panel);
       border-top: 2px solid var(--accent);
+    }
+
+    /* Decklists Manager Modal */
+    .decklists-modal {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background-color: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(4px);
+      z-index: 2000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .decklists-modal.open {
+      display: flex;
+    }
+
+    .decklists-dialog {
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      width: 90%;
+      max-width: 520px;
+      max-height: 80vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.85);
+      overflow: hidden;
+    }
+
+    .decklists-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .decklists-header h3 {
+      font-size: 16px;
+    }
+
+    .btn-close-modal {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 20px;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .btn-close-modal:hover {
+      color: #ffffff;
+    }
+
+    .decklists-body {
+      padding: 12px 18px;
+      overflow-y: auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .saved-deck-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-color);
+      padding: 8px 12px;
+      border-radius: 4px;
+      gap: 10px;
+    }
+
+    .saved-deck-info {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .saved-deck-title {
+      font-size: 13px;
+      font-weight: 700;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--text-main);
+    }
+
+    .saved-deck-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .saved-deck-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .btn-saved-load {
+      background-color: #2e7d32;
+      border: none;
+      color: #ffffff;
+      padding: 6px 12px;
+      border-radius: 3px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-saved-load:hover {
+      filter: brightness(1.15);
+    }
+
+    .btn-saved-delete {
+      background-color: #444444;
+      border: none;
+      color: #ff6b6b;
+      padding: 6px 10px;
+      border-radius: 3px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .btn-saved-delete:hover {
+      background-color: var(--red-btn);
+      color: #ffffff;
     }
 
     @media (max-width: 768px) {
@@ -1064,11 +1224,14 @@
         <span>Pool:</span>
         <strong id="search-mode-label" class="search-mode-badge" style="color: var(--accent);">Pre-FIRE (Ravnica Allegiance &amp; Prior)</strong>
       </div>
-      <div id="cmdr-pool-toggle-group">
-        <span style="font-size: 11px; text-transform: uppercase; color: var(--notice-green); font-weight: 700; letter-spacing: 0.5px;">COMMANDER POOL:</span>
-        <div class="cmdr-toggle-pill-group">
-          <button type="button" class="cmdr-pool-btn active" data-pool="all">All Legal</button>
-          <button type="button" class="cmdr-pool-btn" data-pool="prefire">Pre-FIRE</button>
+      <div class="header-top-actions">
+        <button type="button" class="btn-decklists-toggle" id="btn-decklists-toggle">Decklists</button>
+        <div id="cmdr-pool-toggle-group">
+          <span style="font-size: 11px; text-transform: uppercase; color: var(--notice-green); font-weight: 700; letter-spacing: 0.5px;">COMMANDER POOL:</span>
+          <div class="cmdr-toggle-pill-group">
+            <button type="button" class="cmdr-pool-btn active" data-pool="all">All Legal</button>
+            <button type="button" class="cmdr-pool-btn" data-pool="prefire">Pre-FIRE</button>
+          </div>
         </div>
       </div>
     </div>
@@ -1163,7 +1326,7 @@
       </div>
       <div class="deck-footer">
         <button type="button" class="btn-export" id="btn-export">Copy Decklist</button>
-        <button type="button" class="btn-clear" id="btn-clear">Clear Deck</button>
+        <button type="button" class="btn-save-deck" id="btn-save-deck">Save Deck</button>
       </div>
     </aside>
   </div>
@@ -1172,6 +1335,17 @@
     <button type="button" class="mobile-tab-btn active" id="tab-btn-search">Search Cards</button>
     <button type="button" class="mobile-tab-btn" id="tab-btn-deck">Deck (<span id="mobile-deck-count">0</span>)</button>
   </nav>
+
+  <!-- Saved Decklists Modal -->
+  <div class="decklists-modal" id="decklists-modal">
+    <div class="decklists-dialog">
+      <div class="decklists-header">
+        <h3>Saved Decklists</h3>
+        <button type="button" class="btn-close-modal" id="btn-close-decklists-modal">&times;</button>
+      </div>
+      <div class="decklists-body" id="decklists-modal-body"></div>
+    </div>
+  </div>
 
   <img id="card-preview" src="" alt="Card Preview">
 
@@ -1247,6 +1421,10 @@
     const btnLoadMore = document.getElementById('btn-load-more');
     const btnStaplesToggle = document.getElementById('btn-staples-toggle');
     const btnEdhrecToggle = document.getElementById('btn-edhrec-toggle');
+    const btnDecklistsToggle = document.getElementById('btn-decklists-toggle');
+    const decklistsModal = document.getElementById('decklists-modal');
+    const btnCloseDecklistsModal = document.getElementById('btn-close-decklists-modal');
+    const decklistsModalBody = document.getElementById('decklists-modal-body');
 
     btnLoadMore.addEventListener('click', () => {
       if (isShowingEdhrec) {
@@ -1345,6 +1523,18 @@
       if (legacyCmdr && legacyCmdr.name) {
         commanders = [legacyCmdr];
       }
+    }
+
+    // State baseline for unsaved change detection
+    let lastSavedStateSnapshot = JSON.stringify({ deck, commanders });
+
+    function hasUnsavedChanges() {
+      const currentState = JSON.stringify({ deck, commanders });
+      return currentState !== lastSavedStateSnapshot;
+    }
+
+    function markCurrentStateSaved() {
+      lastSavedStateSnapshot = JSON.stringify({ deck, commanders });
     }
 
     let isCommanderSearchMode = false;
@@ -1485,6 +1675,165 @@
       if (window.innerWidth <= 768) {
         tabBtnSearch.click();
       }
+    });
+
+    // Decklists Management & Persistence
+    function getSavedDecklists() {
+      try {
+        return JSON.parse(localStorage.getItem('prefire_saved_decklists') || '[]');
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function getActiveDeckTitle() {
+      if (commanders.length > 0) {
+        return commanders.map(c => c.name).join(' // ');
+      }
+      return 'Untitled Deck';
+    }
+
+    function saveCurrentDecklist() {
+      const list = getSavedDecklists();
+      const title = getActiveDeckTitle();
+      const deckCount = Object.keys(deck).reduce((acc, k) => acc + (deck[k].count || 1), 0);
+
+      const existingIndex = list.findIndex(d => d.title.toLowerCase() === title.toLowerCase());
+      const record = {
+        title: title,
+        commanders: JSON.parse(JSON.stringify(commanders)),
+        deck: JSON.parse(JSON.stringify(deck)),
+        cardCount: deckCount + commanders.length,
+        updatedAt: new Date().toISOString()
+      };
+
+      if (existingIndex >= 0) {
+        list[existingIndex] = record;
+      } else {
+        list.unshift(record);
+      }
+
+      localStorage.setItem('prefire_saved_decklists', JSON.stringify(list));
+      markCurrentStateSaved();
+
+      const btn = document.getElementById('btn-save-deck');
+      const originalText = btn.textContent;
+      btn.textContent = 'Saved!';
+      setTimeout(() => { btn.textContent = originalText; }, 1500);
+    }
+
+    function renderDecklistsModal() {
+      const list = getSavedDecklists();
+      decklistsModalBody.innerHTML = '';
+
+      if (list.length === 0) {
+        decklistsModalBody.innerHTML = '<div style="color: var(--text-muted); text-align: center; padding: 25px;">No saved decks yet. Use "Save Deck" to store your lists.</div>';
+        return;
+      }
+
+      list.forEach((item, index) => {
+        const row = document.createElement('div');
+        row.className = 'saved-deck-row';
+
+        const info = document.createElement('div');
+        info.className = 'saved-deck-info';
+
+        const title = document.createElement('div');
+        title.className = 'saved-deck-title';
+        title.textContent = item.title;
+
+        const meta = document.createElement('div');
+        meta.className = 'saved-deck-meta';
+        const dateStr = item.updatedAt ? new Date(item.updatedAt).toLocaleDateString() : '';
+        meta.textContent = `${item.cardCount || 0} Cards ${dateStr ? '• ' + dateStr : ''}`;
+
+        info.appendChild(title);
+        info.appendChild(meta);
+
+        const actions = document.createElement('div');
+        actions.className = 'saved-deck-actions';
+
+        const loadBtn = document.createElement('button');
+        loadBtn.type = 'button';
+        loadBtn.className = 'btn-saved-load';
+        loadBtn.textContent = 'Load';
+        loadBtn.onclick = () => loadSavedDeckByIndex(index);
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'btn-saved-delete';
+        delBtn.textContent = 'Delete';
+        delBtn.onclick = () => deleteSavedDeckByIndex(index);
+
+        actions.appendChild(loadBtn);
+        actions.appendChild(delBtn);
+
+        row.appendChild(info);
+        row.appendChild(actions);
+        decklistsModalBody.appendChild(row);
+      });
+    }
+
+    function loadSavedDeckByIndex(index) {
+      const list = getSavedDecklists();
+      const target = list[index];
+      if (!target) return;
+
+      if (hasUnsavedChanges()) {
+        const wantsToSave = window.confirm(`You have unsaved changes on your active deck "${getActiveDeckTitle()}".\n\nWould you like to save it before loading "${target.title}"?`);
+        if (wantsToSave) {
+          saveCurrentDecklist();
+        }
+      }
+
+      deck = JSON.parse(JSON.stringify(target.deck || {}));
+      commanders = JSON.parse(JSON.stringify(target.commanders || []));
+
+      localStorage.setItem('prefire_deck', JSON.stringify(deck));
+      localStorage.setItem('prefire_commanders', JSON.stringify(commanders));
+
+      markCurrentStateSaved();
+      decklistsModal.classList.remove('open');
+
+      setCommanderSearchMode(false);
+      setEdhrecButtonState(false);
+      setStaplesButtonState(false);
+
+      renderCommander();
+      saveAndRenderDeck();
+      syncSearchDeckState();
+    }
+
+    function deleteSavedDeckByIndex(index) {
+      const list = getSavedDecklists();
+      const target = list[index];
+      if (!target) return;
+
+      const confirmDel = window.confirm(`Are you sure you want to delete "${target.title}"?`);
+      if (confirmDel) {
+        list.splice(index, 1);
+        localStorage.setItem('prefire_saved_decklists', JSON.stringify(list));
+        renderDecklistsModal();
+      }
+    }
+
+    btnDecklistsToggle.addEventListener('click', () => {
+      renderDecklistsModal();
+      decklistsModal.classList.add('open');
+    });
+
+    btnCloseDecklistsModal.addEventListener('click', () => {
+      decklistsModal.classList.remove('open');
+    });
+
+    decklistsModal.addEventListener('click', (e) => {
+      if (e.target === decklistsModal) {
+        decklistsModal.classList.remove('open');
+      }
+    });
+
+    document.getElementById('btn-save-deck').addEventListener('click', () => {
+      saveCurrentDecklist();
     });
 
     function detectPartner(card) {
@@ -1964,14 +2313,12 @@
         queryParts.push('date<=rna', 'f:commander');
       }
 
-      // Automatically combine color identities of ALL active commanders (Partner, Background, Friends Forever, etc.)
       if (!isCommanderSearchMode && !isPartnerSearchMode && commanders.length > 0 && activeToggles.length === 0) {
         let combinedIdentity = new Set();
         commanders.forEach(cmdr => {
           if (Array.isArray(cmdr.color_identity) && cmdr.color_identity.length > 0) {
             cmdr.color_identity.forEach(c => combinedIdentity.add(c.toUpperCase()));
           } else {
-            // Fallback for older stored cards
             const mc = (cmdr.mana_cost || '').toUpperCase();
             ['W','U','B','R','G'].forEach(col => {
               if (mc.includes(col)) combinedIdentity.add(col);
@@ -2990,21 +3337,6 @@
           btn.textContent = originalText;
         }, 1500);
       });
-    });
-
-    document.getElementById('btn-clear').addEventListener('click', () => {
-      if (Object.keys(deck).length === 0) return;
-
-      const confirmed = window.confirm('Are you sure you want to clear your current decklist? This cannot be undone.');
-      if (confirmed) {
-        Object.keys(deck).forEach(name => {
-          recordRecentlyRemoved(name, deck[name].faces, deck[name].mana_cost, deck[name].cmc);
-        });
-        deck = {};
-        hidePreview();
-        saveAndRenderDeck();
-        syncSearchDeckState();
-      }
     });
 
     renderCommander();
