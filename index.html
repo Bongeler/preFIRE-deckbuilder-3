@@ -223,18 +223,23 @@
     .color-toggle[data-color="G"].active { background-color: #2e7d32; }
     .color-toggle[data-color="C"].active { background-color: #616161; }
 
-    .all-colors-label {
+    .all-colors-label, .exclude-lands-label {
       display: flex;
       align-items: center;
       gap: 6px;
-      margin-left: 4px;
       font-size: 12px;
       color: var(--text-main);
       cursor: pointer;
       user-select: none;
+      white-space: nowrap;
     }
 
-    .all-colors-label input[type="checkbox"] {
+    .all-colors-label {
+      margin-left: 4px;
+    }
+
+    .all-colors-label input[type="checkbox"],
+    .exclude-lands-label input[type="checkbox"] {
       cursor: pointer;
       width: 15px;
       height: 15px;
@@ -244,8 +249,14 @@
     .sort-control {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 10px;
       flex-wrap: wrap;
+    }
+
+    .sort-left-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
 
     .sort-control label {
@@ -954,7 +965,6 @@
       background-color: #4a8be5;
     }
 
-    /* Standard Card Preview (Desktop) */
     #card-preview {
       position: fixed;
       display: none;
@@ -995,7 +1005,6 @@
       border-top: 2px solid var(--accent);
     }
 
-    /* Saved Decklists Modal */
     .decklists-modal {
       position: fixed;
       top: 0;
@@ -1129,7 +1138,6 @@
       color: #ffffff;
     }
 
-    /* Mobile Random Commander Overlay */
     .mobile-random-overlay {
       position: fixed;
       top: 0;
@@ -1242,7 +1250,8 @@
 
       .sort-left-group {
         display: flex;
-        align-items: center;
+        flex-direction: column;
+        align-items: flex-start;
         gap: 4px;
         flex-shrink: 0;
       }
@@ -1274,8 +1283,7 @@
         font-size: 11px;
       }
 
-      .all-colors-label {
-        margin-left: 2px;
+      .all-colors-label, .exclude-lands-label {
         font-size: 11px;
       }
 
@@ -1333,7 +1341,6 @@
         display: inline-block;
       }
 
-      /* Mobile Card Preview Docked Above Commander Section Layered Over Search */
       #card-preview {
         display: none;
         position: fixed;
@@ -1411,11 +1418,17 @@
         </div>
         <div class="sort-control">
           <div class="sort-left-group">
-            <label for="search-sort">Sort:</label>
-            <select id="search-sort" class="sort-select">
-              <option value="cmc" selected>Mana Value</option>
-              <option value="name">Name</option>
-            </select>
+            <div style="display: flex; align-items: center; gap: 4px;">
+              <label for="search-sort">Sort:</label>
+              <select id="search-sort" class="sort-select">
+                <option value="cmc" selected>Mana Value</option>
+                <option value="name">Name</option>
+              </select>
+            </div>
+            <label class="exclude-lands-label">
+              <input type="checkbox" id="exclude-lands">
+              Exclude Lands
+            </label>
           </div>
           <div class="suggestion-buttons-wrap">
             <button type="button" class="btn-edhrec-toggle" id="btn-edhrec-toggle">EDHREC Suggestions</button>
@@ -1483,7 +1496,6 @@
     <button type="button" class="mobile-tab-btn active" id="tab-btn-deck">Deck (<span id="mobile-deck-count">0</span>)</button>
   </nav>
 
-  <!-- Saved Decklists Modal -->
   <div class="decklists-modal" id="decklists-modal">
     <div class="decklists-dialog">
       <div class="decklists-header">
@@ -1494,7 +1506,6 @@
     </div>
   </div>
 
-  <!-- Mobile Random Commander Modal Overlay -->
   <div class="mobile-random-overlay" id="mobile-random-overlay">
     <div class="mobile-random-container" id="mobile-random-container">
       <button type="button" class="btn-randomize-again" id="btn-mobile-randomize-again">↺ Randomize Again?</button>
@@ -1585,8 +1596,8 @@
     const decklistsModalBody = document.getElementById('decklists-modal-body');
     const btnClearListLink = document.getElementById('btn-clear-list-link');
     const previewEl = document.getElementById('card-preview');
+    const excludeLandsCheckbox = document.getElementById('exclude-lands');
 
-    // Mobile random commander overlay elements
     const mobileRandomOverlay = document.getElementById('mobile-random-overlay');
     const mobileRandomImg = document.getElementById('mobile-random-card-img');
     const btnMobileRandomizeAgain = document.getElementById('btn-mobile-randomize-again');
@@ -1789,7 +1800,6 @@
       }
     });
 
-    // Tap outside mobile random commander card dismisses overlay
     mobileRandomOverlay.addEventListener('click', (e) => {
       if (e.target === mobileRandomOverlay) {
         mobileRandomOverlay.classList.remove('open');
@@ -2195,6 +2205,14 @@
       }
     });
 
+    excludeLandsCheckbox.addEventListener('change', () => {
+      if (isShowingEdhrec) {
+        executeEdhrecSearch();
+      } else {
+        executeSearch();
+      }
+    });
+
     document.getElementById('btn-search').addEventListener('click', () => {
       setEdhrecButtonState(false);
       setStaplesButtonState(false);
@@ -2209,7 +2227,6 @@
       setStaplesButtonState(false);
       executeRandomCommander();
       if (window.innerWidth <= 768) {
-        // Desktop navigates tabs, mobile retains current view and brings up overlay
       }
     });
 
@@ -2336,6 +2353,7 @@
       const filterSupertype = document.getElementById('search-supertype').value.trim().toLowerCase();
       const filterSubtype = document.getElementById('search-subtype').value.trim().toLowerCase();
       const filterText = document.getElementById('search-text').value.trim().toLowerCase();
+      const excludeLands = excludeLandsCheckbox.checked;
 
       const activeToggles = Array.from(document.querySelectorAll('.color-toggle.active')).map(btn => btn.dataset.color);
       const colored = activeToggles.filter(c => c !== 'C');
@@ -2343,9 +2361,10 @@
       const matchAllColors = document.getElementById('match-all-colors').checked;
 
       return cards.filter(card => {
-        if (filterName && !card.name.toLowerCase().includes(filterName)) return false;
-
         const typeLine = (card.type_line || (card.card_faces ? card.card_faces.map(f => f.type_line).join(' ') : '')).toLowerCase();
+
+        if (excludeLands && typeLine.includes('land')) return false;
+        if (filterName && !card.name.toLowerCase().includes(filterName)) return false;
         if (filterSupertype && !typeLine.includes(filterSupertype)) return false;
         if (filterSubtype && !typeLine.includes(filterSubtype)) return false;
 
@@ -2476,6 +2495,7 @@
       const supertype = document.getElementById('search-supertype').value.trim();
       const subtype = document.getElementById('search-subtype').value.trim();
       const text = document.getElementById('search-text').value.trim();
+      const excludeLands = excludeLandsCheckbox.checked;
 
       const activeToggles = Array.from(document.querySelectorAll('.color-toggle.active')).map(btn => btn.dataset.color);
       const colored = activeToggles.filter(c => c !== 'C');
@@ -2496,6 +2516,10 @@
         }
       } else {
         queryParts.push('date<=rna', 'f:commander');
+      }
+
+      if (excludeLands) {
+        queryParts.push('-t:land');
       }
 
       if (!isCommanderSearchMode && !isPartnerSearchMode && commanders.length > 0 && activeToggles.length === 0) {
