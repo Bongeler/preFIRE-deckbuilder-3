@@ -1315,7 +1315,7 @@
         <strong id="search-mode-label" class="search-mode-badge" style="color: var(--accent);">Pre-FIRE (Ravnica Allegiance &amp; Prior)</strong>
       </div>
       <div class="header-top-actions">
-        <button type="button" class="btn-decklists-toggle" id="btn-decklists-toggle">Saved Decks</button>
+        <button type="button" class="btn-decklists-toggle" id="btn-decklists-toggle">Saved Lists</button>
         <div id="cmdr-pool-toggle-group">
           <span style="font-size: 11px; text-transform: uppercase; color: var(--notice-green); font-weight: 700; letter-spacing: 0.5px;">COMMANDER POOL:</span>
           <div class="cmdr-toggle-pill-group">
@@ -1423,7 +1423,7 @@
       </div>
       <div class="deck-footer">
         <button type="button" class="btn-export" id="btn-export">Copy Decklist</button>
-        <button type="button" class="btn-save-deck" id="btn-save-deck">Save Deck</button>
+        <button type="button" class="btn-save-deck" id="btn-save-deck">Save List</button>
       </div>
     </aside>
   </div>
@@ -1839,7 +1839,7 @@
       decklistsModalBody.innerHTML = '';
 
       if (list.length === 0) {
-        decklistsModalBody.innerHTML = '<div style="color: var(--text-muted); text-align: center; padding: 25px;">No saved decks yet. Use "Save Deck" to store your lists.</div>';
+        decklistsModalBody.innerHTML = '<div style="color: var(--text-muted); text-align: center; padding: 25px;">No saved lists yet. Use "Save List" to store your lists.</div>';
         return;
       }
 
