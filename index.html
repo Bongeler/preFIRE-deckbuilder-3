@@ -79,21 +79,22 @@
 
     .btn-decklists-toggle {
       background-color: #2e7d32;
-      border: 1px solid #388e3c;
+      border: 2px solid var(--accent);
       color: #ffffff;
-      padding: 8px 20px;
+      padding: 9px 24px;
       border-radius: 6px;
       cursor: pointer;
-      font-size: 14px;
+      font-size: 15px;
       font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.8px;
-      transition: background-color 0.15s ease, filter 0.15s ease;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+      transition: background-color 0.15s ease, filter 0.15s ease, border-color 0.15s ease;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
     }
 
     .btn-decklists-toggle:hover {
       background-color: #388e3c;
+      border-color: var(--accent-hover);
       filter: brightness(1.1);
     }
 
@@ -631,15 +632,17 @@
     .btn-clear-link {
       background: none;
       border: none;
-      color: var(--text-muted);
+      color: #ff5252;
       text-decoration: underline;
       cursor: pointer;
-      font-size: 12px;
+      font-size: 13px;
+      font-weight: 800;
       padding: 4px;
+      transition: color 0.15s ease;
     }
 
     .btn-clear-link:hover {
-      color: #e57373;
+      color: #ff1744;
     }
 
     .btn-close-removed-mobile {
@@ -755,15 +758,17 @@
     .btn-change-commander {
       background: none;
       border: none;
-      color: var(--text-muted);
+      color: #ff5252;
       text-decoration: underline;
       font-size: 11px;
+      font-weight: 700;
       cursor: pointer;
       padding: 2px 4px;
+      transition: color 0.15s ease;
     }
 
     .btn-change-commander:hover {
-      color: #f1c40f;
+      color: #ff1744;
     }
 
     .commander-list-wrap {
@@ -779,6 +784,12 @@
       justify-content: space-between;
       align-items: center;
       flex-shrink: 0;
+    }
+
+    #deck-count {
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 700;
     }
 
     .btn-clear-list-link {
@@ -982,7 +993,6 @@
       background-color: #1a1a1a;
     }
 
-    /* Redesigned Single Mobile Tab Action Footer */
     .mobile-tab-nav {
       display: none;
       background-color: #151515;
@@ -1239,28 +1249,25 @@
         display: flex;
       }
 
-      /* Hide entire search header while on the List tab */
       body.mobile-tab-deck header {
         display: none !important;
       }
 
-      /* In search tab, Saved Lists button is removed from top */
       body.mobile-tab-search #btn-decklists-toggle {
         display: none !important;
       }
 
-      /* In list tab, Saved Lists button appears neatly inside the commander header */
       body.mobile-tab-deck .btn-decklists-aside {
         display: inline-block !important;
         background-color: #2e7d32;
-        border: 1px solid #388e3c;
+        border: 2px solid var(--accent);
         color: #ffffff;
-        padding: 4px 10px;
-        border-radius: 4px;
-        font-size: 11px;
-        font-weight: 700;
+        padding: 5px 12px;
+        border-radius: 5px;
+        font-size: 12px;
+        font-weight: 800;
         text-transform: uppercase;
-        letter-spacing: 0.5px;
+        letter-spacing: 0.6px;
         cursor: pointer;
       }
 
@@ -1451,6 +1458,7 @@
         border: 2px solid var(--border-color);
         box-shadow: 0 12px 35px rgba(0, 0, 0, 0.95), 0 0 0 9999px rgba(0, 0, 0, 0.45);
         background-color: #1a1a1a;
+        cursor: pointer;
       }
     }
   </style>
@@ -1568,7 +1576,7 @@
 
       <div class="deck-header">
         <button type="button" class="btn-clear-list-link" id="btn-clear-list-link">Clear List?</button>
-        <span id="deck-count" style="color: var(--text-muted); font-size: 13px;">0 Cards</span>
+        <span id="deck-count">0 Cards</span>
       </div>
       <div class="deck-list" id="deck-list"></div>
       <div class="deck-removed-bar">
@@ -1838,7 +1846,7 @@
     const searchSortSelect = document.getElementById('search-sort');
 
     let currentPreview = { name: '', faces: [], faceIndex: 0 };
-    let activeMobileTab = 'deck'; // default to deck/list view on mobile
+    let activeMobileTab = 'deck';
 
     function setRecentlyRemovedOpen(isOpen) {
       const btn = document.getElementById('btn-toggle-removed');
@@ -1896,7 +1904,15 @@
       asideDeck.classList.add('mobile-active');
     }
 
-    previewEl.addEventListener('click', hidePreview);
+    previewEl.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (currentPreview.faces && currentPreview.faces.length > 1) {
+        currentPreview.faceIndex = (currentPreview.faceIndex + 1) % currentPreview.faces.length;
+        previewEl.src = currentPreview.faces[currentPreview.faceIndex];
+      } else {
+        hidePreview();
+      }
+    });
 
     document.addEventListener('touchstart', (e) => {
       if (!e.target.closest('#card-preview') && !e.target.closest('.deck-entry') && !e.target.closest('.card-item')) {
@@ -2200,6 +2216,14 @@
       }
     });
 
+    document.getElementById('btn-clear-removed').addEventListener('click', (e) => {
+      e.stopPropagation();
+      recentlyRemoved = [];
+      localStorage.removeItem('prefire_removed');
+      hidePreview();
+      renderRecentlyRemoved();
+    });
+
     function detectPartner(card) {
       const fullText = (card.oracle_text || (card.card_faces ? card.card_faces.map(f => f.oracle_text).join('\n') : '') || '');
       const typeLine = (card.type_line || (card.card_faces ? card.card_faces.map(f => f.type_line).join(' // ') : '') || '');
@@ -2300,6 +2324,7 @@
       const cmdrToggleGroup = document.getElementById('cmdr-pool-toggle-group');
 
       if (isCommanderSearchMode) {
+        clearSearchInputs();
         setStaplesButtonState(false);
         setEdhrecButtonState(false);
         cmdrToggleGroup.style.display = isPartnerSearchMode ? 'none' : 'flex';
@@ -3241,11 +3266,7 @@
     function handleCardEntryClick(name, targetEl, faces) {
       const isMobile = window.innerWidth <= 768;
       if (isMobile) {
-        if (previewEl.style.display === 'block' && currentPreview.name === name) {
-          hidePreview();
-        } else {
-          showPreview(targetEl, name, faces);
-        }
+        showPreview(targetEl, name, faces);
       } else {
         flipCard(name, targetEl);
       }
@@ -3277,6 +3298,7 @@
             emptyState.style.display = 'block';
             emptyState.textContent = 'Commander search canceled. Search engine restored to pre-FIRE pool (Ravnica Allegiance & prior).';
           } else {
+            clearSearchInputs();
             setCommanderSearchMode(true);
             executeSearch();
             if (window.innerWidth <= 768) {
@@ -3301,6 +3323,7 @@
           emptyState.style.display = 'block';
           emptyState.textContent = 'Search closed. Search engine restored to pre-FIRE pool (Ravnica Allegiance & prior).';
         } else {
+          clearSearchInputs();
           commanders = [];
           localStorage.removeItem('prefire_commanders');
           setEdhrecButtonState(false);
@@ -3541,14 +3564,12 @@
       positionPreview(targetEl);
       previewEl.style.display = 'block';
 
-      if (resolvedFaces.length <= 1) {
-        const ref = cmdrMatch || (deck[name] || recentlyRemoved.find(c => c.name === name));
-        ensureCardData(name, ref).then(updated => {
-          if (currentPreview.name === name && updated.length > 1) {
-            currentPreview.faces = updated;
-          }
-        });
-      }
+      const ref = cmdrMatch || (deck[name] || recentlyRemoved.find(c => c.name === name));
+      ensureCardData(name, ref).then(updated => {
+        if (currentPreview.name === name && updated && updated.length > 1) {
+          currentPreview.faces = updated;
+        }
+      });
     }
 
     async function flipCard(name, targetEl) {
