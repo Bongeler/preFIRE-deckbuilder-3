@@ -1964,7 +1964,7 @@
       }
     });
 
-    // --- Touch Swipe Navigation for Mobile Preview Pane ---
+    // --- Robust Touch Swipe Navigation for Mobile Preview Pane ---
     let touchStartY = 0;
     let touchEndY = 0;
 
@@ -1978,9 +1978,10 @@
       if (window.innerWidth <= 768 && e.changedTouches.length === 1) {
         touchEndY = e.changedTouches[0].clientY;
         const deltaY = touchEndY - touchStartY;
-        const threshold = 40; // minimum distance for swipe
+        const swipeThreshold = 35; // minimum distance in pixels
 
-        if (Math.abs(deltaY) > threshold) {
+        if (Math.abs(deltaY) > swipeThreshold) {
+          // Swipe Up -> next card; Swipe Down -> previous card
           navigatePreviewCard(deltaY < 0 ? 'next' : 'prev');
         }
       }
@@ -2011,7 +2012,6 @@
       }
 
       const targetItem = items[nextIndex];
-      // Find matching row element in DOM to position/preview
       let targetRow = document.querySelector(`.deck-entry[data-card-name="${CSS.escape(targetItem.name)}"]`);
       if (!targetRow) {
         targetRow = document.querySelector('.commander-entry');
