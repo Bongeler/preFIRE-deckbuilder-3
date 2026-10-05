@@ -20,6 +20,8 @@
       --seafoam-btn-hover: #38c59c;
       --cyan-btn: #00bcd4;
       --cyan-btn-hover: #26c6da;
+      --purple-btn: #8e44ad;
+      --purple-btn-hover: #9b59b6;
       --red-btn: #c62828;
       --red-btn-hover: #d32f2f;
       --notice-green: #2ecc71;
@@ -42,14 +44,13 @@
       overflow: hidden;
     }
 
-    /* Top Search Bar */
     header {
       background-color: var(--bg-panel);
       border-bottom: 1px solid var(--border-color);
-      padding: 12px 20px;
+      padding: 10px 16px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 8px;
       flex-shrink: 0;
     }
 
@@ -60,7 +61,7 @@
       font-size: 12px;
       color: var(--text-muted);
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 6px;
     }
 
     .search-mode-badge {
@@ -70,7 +71,6 @@
       font-size: 11px;
     }
 
-    /* Green notice container around the commander pool selector */
     #cmdr-pool-toggle-group {
       display: none;
       align-items: center;
@@ -79,7 +79,7 @@
       border: 2px solid var(--notice-green);
       background-color: rgba(46, 204, 113, 0.08);
       border-radius: 8px;
-      padding: 4px 10px;
+      padding: 3px 8px;
       box-shadow: 0 0 10px rgba(46, 204, 113, 0.25);
     }
 
@@ -95,7 +95,7 @@
       background: none;
       border: none;
       color: var(--text-muted);
-      padding: 6px 10px;
+      padding: 5px 8px;
       font-size: 11px;
       font-weight: 600;
       cursor: pointer;
@@ -114,20 +114,20 @@
 
     .search-inputs {
       display: flex;
-      gap: 10px;
+      gap: 8px;
       flex-wrap: wrap;
     }
 
     .input-group {
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 3px;
       flex: 1;
-      min-width: 140px;
+      min-width: 130px;
     }
 
     .input-group label {
-      font-size: 11px;
+      font-size: 10px;
       text-transform: uppercase;
       letter-spacing: 0.5px;
       color: var(--text-muted);
@@ -137,9 +137,9 @@
       background-color: var(--bg-input);
       border: 1px solid var(--border-color);
       color: var(--text-main);
-      padding: 8px 12px;
+      padding: 6px 10px;
       border-radius: 4px;
-      font-size: 14px;
+      font-size: 13px;
       outline: none;
     }
 
@@ -151,20 +151,20 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       flex-wrap: wrap;
     }
 
     .controls-left {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 12px;
       flex-wrap: wrap;
     }
 
     .color-toggles {
       display: flex;
-      gap: 6px;
+      gap: 5px;
       align-items: center;
       flex-wrap: wrap;
     }
@@ -173,8 +173,8 @@
       background-color: var(--bg-input);
       border: 1px solid var(--border-color);
       color: var(--text-muted);
-      width: 36px;
-      height: 36px;
+      width: 32px;
+      height: 32px;
       border-radius: 4px;
       cursor: pointer;
       font-weight: bold;
@@ -182,6 +182,7 @@
       align-items: center;
       justify-content: center;
       user-select: none;
+      font-size: 12px;
     }
 
     .color-toggle.active {
@@ -200,8 +201,8 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      margin-left: 6px;
-      font-size: 13px;
+      margin-left: 4px;
+      font-size: 12px;
       color: var(--text-main);
       cursor: pointer;
       user-select: none;
@@ -209,15 +210,15 @@
 
     .all-colors-label input[type="checkbox"] {
       cursor: pointer;
-      width: 16px;
-      height: 16px;
+      width: 15px;
+      height: 15px;
       accent-color: var(--accent);
     }
 
     .sort-control {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       flex-wrap: wrap;
     }
 
@@ -233,9 +234,9 @@
       background-color: var(--bg-input);
       border: 1px solid var(--border-color);
       color: var(--text-main);
-      padding: 7px 10px;
+      padding: 6px 8px;
       border-radius: 4px;
-      font-size: 13px;
+      font-size: 12px;
       outline: none;
       cursor: pointer;
     }
@@ -248,11 +249,11 @@
       background-color: var(--cyan-btn);
       color: #121212;
       border: none;
-      padding: 7px 14px;
+      padding: 6px 12px;
       border-radius: 4px;
       cursor: pointer;
       font-weight: 700;
-      font-size: 12px;
+      font-size: 11px;
       transition: background-color 0.15s ease, color 0.15s ease;
       white-space: nowrap;
     }
@@ -270,6 +271,32 @@
       background-color: var(--red-btn-hover);
     }
 
+    .btn-staples-toggle {
+      background-color: var(--purple-btn);
+      color: #ffffff;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 11px;
+      transition: background-color 0.15s ease, color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn-staples-toggle:hover {
+      background-color: var(--purple-btn-hover);
+    }
+
+    .btn-staples-toggle.open {
+      background-color: var(--red-btn);
+      color: #ffffff;
+    }
+
+    .btn-staples-toggle.open:hover {
+      background-color: var(--red-btn-hover);
+    }
+
     .search-btn-wrap {
       display: flex;
       gap: 8px;
@@ -281,11 +308,11 @@
       background-color: var(--seafoam-btn);
       color: #121212;
       border: none;
-      padding: 10px 18px;
+      padding: 8px 14px;
       border-radius: 4px;
       cursor: pointer;
       font-weight: 700;
-      font-size: 14px;
+      font-size: 13px;
       transition: background-color 0.15s ease;
       white-space: nowrap;
     }
@@ -298,11 +325,11 @@
       background-color: var(--accent);
       color: #ffffff;
       border: none;
-      padding: 10px 24px;
+      padding: 8px 18px;
       border-radius: 4px;
       cursor: pointer;
       font-weight: 600;
-      font-size: 14px;
+      font-size: 13px;
       transition: background-color 0.15s ease;
     }
 
@@ -318,7 +345,6 @@
       background-color: var(--commander-accent-hover);
     }
 
-    /* Workspace Layout */
     .workspace {
       display: flex;
       flex: 1;
@@ -326,45 +352,82 @@
       position: relative;
     }
 
-    /* Results Grid */
     main {
       flex: 1;
-      padding: 20px;
+      padding: 16px;
       overflow-y: auto;
+      display: flex;
+      flex-direction: column;
     }
 
     .results-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
       gap: 16px;
+      width: 100%;
     }
 
-    /* Centered Single Random Commander Stage */
+    .load-more-wrap {
+      display: none;
+      justify-content: center;
+      padding: 24px 0 16px 0;
+      width: 100%;
+      flex-shrink: 0;
+    }
+
+    .btn-load-more {
+      background-color: var(--bg-input);
+      border: 1px solid var(--accent);
+      color: var(--accent-hover);
+      padding: 10px 28px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .btn-load-more:hover:not(:disabled) {
+      background-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-load-more:disabled {
+      border-color: var(--border-color);
+      color: var(--text-muted);
+      cursor: not-allowed;
+      background-color: var(--bg-panel);
+    }
+
     .random-commander-stage {
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       width: 100%;
-      max-width: 320px;
-      margin: 10px auto 30px auto;
-      gap: 14px;
+      max-width: 300px;
+      margin: 4px auto 20px auto;
+      gap: 10px;
+      box-sizing: border-box;
     }
 
     .btn-randomize-again {
       background-color: var(--seafoam-btn);
       color: #121212;
       border: none;
-      padding: 10px 24px;
+      padding: 8px 18px;
       border-radius: 6px;
       cursor: pointer;
       font-weight: 700;
-      font-size: 14px;
-      box-shadow: 0 4px 14px rgba(46, 175, 138, 0.35);
+      font-size: 13px;
+      box-shadow: 0 4px 12px rgba(46, 175, 138, 0.35);
       transition: background-color 0.15s ease, transform 0.1s ease;
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
+      flex-shrink: 0;
     }
 
     .btn-randomize-again:hover {
@@ -374,14 +437,15 @@
 
     .featured-random-card {
       width: 100%;
-      max-width: 300px;
+      max-width: 280px;
       background-color: var(--bg-panel);
       border: 2px solid var(--commander-accent);
-      border-radius: 12px;
+      border-radius: 10px;
       overflow: hidden;
-      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.75);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.75);
       display: flex;
       flex-direction: column;
+      max-height: calc(100dvh - 175px);
     }
 
     .featured-random-card img {
@@ -389,13 +453,16 @@
       height: auto;
       display: block;
       aspect-ratio: 488 / 680;
+      object-fit: contain;
+      max-height: calc(100dvh - 245px);
       user-select: none;
       background-color: #1a1a1a;
     }
 
     .featured-random-card .card-actions {
-      padding: 10px;
+      padding: 8px;
       background-color: var(--bg-panel);
+      flex-shrink: 0;
     }
 
     .card-item {
@@ -441,10 +508,18 @@
       font-weight: 600;
     }
 
-    .btn-add:hover {
+    .btn-add:hover:not(:disabled) {
       background-color: var(--accent);
       border-color: var(--accent);
       color: #ffffff;
+    }
+
+    .btn-add.in-deck {
+      background-color: #2e2617 !important;
+      border-color: rgba(212, 136, 6, 0.5) !important;
+      color: #cca453 !important;
+      cursor: not-allowed !important;
+      opacity: 0.9;
     }
 
     .btn-set-commander {
@@ -467,11 +542,10 @@
     .empty-state {
       color: var(--text-muted);
       text-align: center;
-      margin-top: 60px;
+      margin-top: 50px;
       font-size: 14px;
     }
 
-    /* Recently Removed Panel */
     .recently-removed-panel {
       position: absolute;
       top: 0;
@@ -557,7 +631,6 @@
       filter: brightness(1.15);
     }
 
-    /* Right Sidebar */
     aside {
       width: 320px;
       background-color: var(--bg-panel);
@@ -732,7 +805,7 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      flex-1;
+      flex: 1;
       min-width: 0;
     }
 
@@ -827,7 +900,6 @@
       filter: brightness(1.1);
     }
 
-    /* Floating Card Preview */
     #card-preview {
       position: fixed;
       display: none;
@@ -840,7 +912,6 @@
       background-color: #1a1a1a;
     }
 
-    /* Mobile Bottom Navigation Bar */
     .mobile-tab-nav {
       display: none;
       background-color: #171717;
@@ -854,8 +925,8 @@
       background: none;
       border: none;
       color: var(--text-muted);
-      padding: 12px;
-      font-size: 13px;
+      padding: 10px;
+      font-size: 12px;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.5px;
@@ -869,46 +940,58 @@
       border-top: 2px solid var(--accent);
     }
 
-    /* Responsive Breakpoints for Mobile */
     @media (max-width: 768px) {
       .mobile-tab-nav {
         display: flex;
       }
 
       header {
-        padding: 10px 12px;
-        max-height: 48vh;
+        padding: 6px 10px;
+        max-height: 38vh;
         overflow-y: auto;
+        gap: 6px;
       }
 
       .search-inputs {
-        gap: 8px;
+        gap: 6px;
       }
 
       .input-group {
-        min-width: calc(50% - 4px);
-        flex: 1 1 calc(50% - 4px);
+        min-width: calc(50% - 3px);
+        flex: 1 1 calc(50% - 3px);
+      }
+
+      input[type="text"] {
+        padding: 5px 8px;
+        font-size: 12px;
       }
 
       .controls-row {
         flex-direction: column;
         align-items: stretch;
-        gap: 10px;
+        gap: 6px;
       }
 
       .controls-left {
         flex-direction: column;
         align-items: flex-start;
-        gap: 10px;
+        gap: 6px;
       }
 
       .color-toggles {
         justify-content: flex-start;
+        gap: 4px;
+      }
+
+      .color-toggle {
+        width: 28px;
+        height: 28px;
+        font-size: 11px;
       }
 
       .all-colors-label {
-        margin-left: 4px;
-        font-size: 12px;
+        margin-left: 2px;
+        font-size: 11px;
       }
 
       .search-btn-wrap {
@@ -918,6 +1001,8 @@
       .btn-search, .btn-random-cmdr {
         flex: 1;
         text-align: center;
+        padding: 7px 10px;
+        font-size: 12px;
       }
 
       .workspace {
@@ -929,11 +1014,11 @@
       main {
         display: none;
         width: 100%;
-        padding: 12px;
+        padding: 10px;
       }
 
       main.mobile-active {
-        display: block;
+        display: flex;
       }
 
       aside {
@@ -949,7 +1034,7 @@
 
       .results-grid {
         grid-template-columns: repeat(2, 1fr);
-        gap: 10px;
+        gap: 8px;
       }
 
       .recently-removed-panel {
@@ -1028,6 +1113,7 @@
             <option value="name">Name</option>
           </select>
           <button type="button" class="btn-edhrec-toggle" id="btn-edhrec-toggle">Open EDHREC Suggestions</button>
+          <button type="button" class="btn-staples-toggle" id="btn-staples-toggle">Commander Staples</button>
         </div>
       </div>
       <div class="search-btn-wrap">
@@ -1041,9 +1127,11 @@
     <main id="main-results" class="mobile-active">
       <div class="results-grid" id="results-grid"></div>
       <div class="empty-state" id="empty-state">No search performed yet. Enter terms above and click Search.</div>
+      <div class="load-more-wrap" id="load-more-wrap">
+        <button type="button" class="btn-load-more" id="btn-load-more">Load More</button>
+      </div>
     </main>
 
-    <!-- Transparent Recently Removed Overlay Panel -->
     <div class="recently-removed-panel" id="recently-removed-panel">
       <div class="removed-header">
         <h3>Recently Removed</h3>
@@ -1057,7 +1145,6 @@
     </div>
 
     <aside id="aside-deck">
-      <!-- Fixed Commander Section -->
       <div class="commander-section" id="commander-section">
         <div class="commander-section-header">
           <span class="commander-label" id="commander-label-text">Commander</span>
@@ -1081,7 +1168,6 @@
     </aside>
   </div>
 
-  <!-- Mobile Bottom Tab Navigation -->
   <nav class="mobile-tab-nav" id="mobile-tab-nav">
     <button type="button" class="mobile-tab-btn active" id="tab-btn-search">Search Cards</button>
     <button type="button" class="mobile-tab-btn" id="tab-btn-deck">Deck (<span id="mobile-deck-count">0</span>)</button>
@@ -1150,6 +1236,25 @@
     let edhrecCache = {};
     let partnersCache = {};
     let isShowingEdhrec = false;
+    let isShowingStaples = false;
+
+    let nextSearchPageUrl = null;
+    let edhrecFullFilteredList = [];
+    let edhrecCurrentIndex = 0;
+    const EDHREC_PAGE_SIZE = 75;
+
+    const loadMoreWrap = document.getElementById('load-more-wrap');
+    const btnLoadMore = document.getElementById('btn-load-more');
+    const btnStaplesToggle = document.getElementById('btn-staples-toggle');
+    const btnEdhrecToggle = document.getElementById('btn-edhrec-toggle');
+
+    btnLoadMore.addEventListener('click', () => {
+      if (isShowingEdhrec) {
+        loadMoreEdhrec();
+      } else if (nextSearchPageUrl) {
+        loadMoreScryfall();
+      }
+    });
 
     async function loadPrefireNames() {
       try {
@@ -1274,7 +1379,6 @@
     const tabBtnDeck = document.getElementById('tab-btn-deck');
     const btnRandomCmdr = document.getElementById('btn-random-cmdr');
     const searchSortSelect = document.getElementById('search-sort');
-    const btnEdhrecToggle = document.getElementById('btn-edhrec-toggle');
 
     let currentPreview = { name: '', faces: [], faceIndex: 0 };
 
@@ -1330,12 +1434,24 @@
       }
     }
 
+    function setStaplesButtonState(isOpen) {
+      isShowingStaples = isOpen;
+      if (isOpen) {
+        btnStaplesToggle.classList.add('open');
+        btnStaplesToggle.textContent = 'Close Commander Staples';
+      } else {
+        btnStaplesToggle.classList.remove('open');
+        btnStaplesToggle.textContent = 'Commander Staples';
+      }
+    }
+
     btnEdhrecToggle.addEventListener('click', () => {
       if (isShowingEdhrec) {
         setEdhrecButtonState(false);
         const resultsGrid = document.getElementById('results-grid');
         const emptyState = document.getElementById('empty-state');
         resultsGrid.innerHTML = '';
+        loadMoreWrap.style.display = 'none';
         emptyState.style.display = 'block';
         emptyState.textContent = 'Closed EDHREC suggestions. Enter terms above and click Search.';
       } else {
@@ -1343,8 +1459,28 @@
           alert('Please choose a commander first to view EDHREC recommendations.');
           return;
         }
+        setStaplesButtonState(false);
         setEdhrecButtonState(true);
         executeEdhrecSearch();
+      }
+      if (window.innerWidth <= 768) {
+        tabBtnSearch.click();
+      }
+    });
+
+    btnStaplesToggle.addEventListener('click', () => {
+      if (isShowingStaples) {
+        setStaplesButtonState(false);
+        const resultsGrid = document.getElementById('results-grid');
+        const emptyState = document.getElementById('empty-state');
+        resultsGrid.innerHTML = '';
+        loadMoreWrap.style.display = 'none';
+        emptyState.style.display = 'block';
+        emptyState.textContent = 'Closed Commander Staples. Enter terms above and click Search.';
+      } else {
+        setEdhrecButtonState(false);
+        setStaplesButtonState(true);
+        executeSearch();
       }
       if (window.innerWidth <= 768) {
         tabBtnSearch.click();
@@ -1358,8 +1494,7 @@
 
       const partnerWithMatch = fullText.match(/\bPartner with\s+([^\n\r(]+)/i);
       if (partnerWithMatch) {
-        let partnerName = partnerWithMatch[1].trim();
-        partnerName = partnerName.replace(/[\.\,\"\']+$/, '').trim();
+        let partnerName = partnerWithMatch[1].trim().replace(/[\.\,\"\']+$/, '').trim();
         return {
           type: `Partner with "${partnerName}"`,
           query: `!"${partnerName}"`
@@ -1368,8 +1503,7 @@
 
       const partnerVariantMatch = fullText.match(/\bPartner\s*[\u2014\-–]\s*([^\n\r(]+)/i);
       if (partnerVariantMatch) {
-        let category = partnerVariantMatch[1].trim();
-        category = category.replace(/[\.\,\"\']+$/, '').trim();
+        let category = partnerVariantMatch[1].trim().replace(/[\.\,\"\']+$/, '').trim();
         if (category && !/^with\b/i.test(category)) {
           return {
             type: `Partner - ${category}`,
@@ -1431,12 +1565,11 @@
         modeLabel.textContent = `Partner (${activePartnerType})`;
         modeLabel.style.color = 'var(--commander-accent)';
       } else if (isCommanderSearchMode) {
-        if (commanderPoolMode === 'all') {
-          modeLabel.textContent = 'All Legal Commanders';
-        } else {
-          modeLabel.textContent = 'Pre-FIRE Commanders';
-        }
+        modeLabel.textContent = (commanderPoolMode === 'all') ? 'All Legal Commanders' : 'Pre-FIRE Commanders';
         modeLabel.style.color = 'var(--commander-accent)';
+      } else if (isShowingStaples) {
+        modeLabel.textContent = 'Pre-FIRE Commander Staples (Sorted by Popularity)';
+        modeLabel.style.color = 'var(--purple-btn)';
       } else {
         modeLabel.textContent = 'Pre-FIRE (Ravnica Allegiance & Prior)';
         modeLabel.style.color = 'var(--accent)';
@@ -1454,6 +1587,8 @@
       const cmdrToggleGroup = document.getElementById('cmdr-pool-toggle-group');
 
       if (isCommanderSearchMode) {
+        setStaplesButtonState(false);
+        setEdhrecButtonState(false);
         cmdrToggleGroup.style.display = isPartnerSearchMode ? 'none' : 'flex';
         searchBtn.textContent = isPartnerSearchMode ? 'Search Partners' : 'Search Commanders';
         searchBtn.classList.add('commander-mode');
@@ -1512,6 +1647,8 @@
         button.classList.toggle('active');
         if (isShowingEdhrec) {
           executeEdhrecSearch();
+        } else {
+          executeSearch();
         }
       });
     });
@@ -1526,6 +1663,7 @@
 
     document.getElementById('btn-search').addEventListener('click', () => {
       setEdhrecButtonState(false);
+      setStaplesButtonState(false);
       executeSearch();
       if (window.innerWidth <= 768) {
         tabBtnSearch.click();
@@ -1534,6 +1672,7 @@
 
     btnRandomCmdr.addEventListener('click', () => {
       setEdhrecButtonState(false);
+      setStaplesButtonState(false);
       executeRandomCommander();
       if (window.innerWidth <= 768) {
         tabBtnSearch.click();
@@ -1638,20 +1777,15 @@
 
         let comboKey;
 
-        // 1. Background pairing: Creature first, Background second
         if (t2.includes('background') || c2.partnerInfo?.type === 'Background') {
           comboKey = `${slug1}-${slug2}`;
         } else if (t1.includes('background') || c1.partnerInfo?.type === 'Background') {
           comboKey = `${slug2}-${slug1}`;
-        }
-        // 2. Doctor pairing: Time Lord Doctor first, Companion second
-        else if (t1.includes('doctor') && !t2.includes('doctor')) {
+        } else if (t1.includes('doctor') && !t2.includes('doctor')) {
           comboKey = `${slug1}-${slug2}`;
         } else if (t2.includes('doctor') && !t1.includes('doctor')) {
           comboKey = `${slug2}-${slug1}`;
-        }
-        // 3. All other generic pairings: Alphabetical
-        else {
+        } else {
           comboKey = (slug1 < slug2) ? `${slug1}-${slug2}` : `${slug2}-${slug1}`;
         }
 
@@ -1663,11 +1797,60 @@
       return [];
     }
 
+    function filterCardListLocally(cards) {
+      const filterName = document.getElementById('search-name').value.trim().toLowerCase();
+      const filterSupertype = document.getElementById('search-supertype').value.trim().toLowerCase();
+      const filterSubtype = document.getElementById('search-subtype').value.trim().toLowerCase();
+      const filterText = document.getElementById('search-text').value.trim().toLowerCase();
+
+      const activeToggles = Array.from(document.querySelectorAll('.color-toggle.active')).map(btn => btn.dataset.color);
+      const colored = activeToggles.filter(c => c !== 'C');
+      const hasColorless = activeToggles.includes('C');
+      const matchAllColors = document.getElementById('match-all-colors').checked;
+
+      return cards.filter(card => {
+        if (filterName && !card.name.toLowerCase().includes(filterName)) return false;
+
+        const typeLine = (card.type_line || (card.card_faces ? card.card_faces.map(f => f.type_line).join(' ') : '')).toLowerCase();
+        if (filterSupertype && !typeLine.includes(filterSupertype)) return false;
+        if (filterSubtype && !typeLine.includes(filterSubtype)) return false;
+
+        if (filterText) {
+          const terms = filterText.match(/"[^"]+"|\S+/g) || [];
+          const fullOracle = (card.oracle_text || (card.card_faces ? card.card_faces.map(f => f.oracle_text).join(' ') : '')).toLowerCase();
+          const matchesAll = terms.every(term => {
+            const clean = term.replace(/^"|"$/g, '').toLowerCase();
+            return fullOracle.includes(clean);
+          });
+          if (!matchesAll) return false;
+        }
+
+        if (activeToggles.length > 0) {
+          const cardId = card.color_identity || [];
+          if (activeToggles.length === 1 && hasColorless) {
+            if (cardId.length > 0) return false;
+          } else if (colored.length > 0) {
+            if (matchAllColors) {
+              const hasAll = colored.every(c => cardId.includes(c));
+              const hasNoExtra = cardId.every(c => colored.includes(c));
+              if (!hasAll || !hasNoExtra) return false;
+            } else {
+              const subset = cardId.every(c => colored.includes(c));
+              if (!subset) return false;
+              if (!hasColorless && cardId.length === 0) return false;
+            }
+          }
+        }
+        return true;
+      });
+    }
+
     async function executeEdhrecSearch() {
       const resultsGrid = document.getElementById('results-grid');
       const emptyState = document.getElementById('empty-state');
 
       resultsGrid.innerHTML = '';
+      loadMoreWrap.style.display = 'none';
       emptyState.style.display = 'block';
 
       if (commanders.length === 0) {
@@ -1687,85 +1870,68 @@
         return;
       }
 
-      const batch = legalNames.slice(0, 75);
-      emptyState.textContent = `Loading ${batch.length} Pre-FIRE cards from Scryfall...`;
+      edhrecFullFilteredList = legalNames;
+      edhrecCurrentIndex = 0;
+      await loadMoreEdhrec(true);
+    }
+
+    async function loadMoreEdhrec(isInitial = false) {
+      const emptyState = document.getElementById('empty-state');
+
+      if (edhrecCurrentIndex >= edhrecFullFilteredList.length) {
+        loadMoreWrap.style.display = 'none';
+        return;
+      }
+
+      btnLoadMore.disabled = true;
+      btnLoadMore.textContent = 'Loading...';
+
+      const nextSlice = edhrecFullFilteredList.slice(edhrecCurrentIndex, edhrecCurrentIndex + EDHREC_PAGE_SIZE);
+      edhrecCurrentIndex += EDHREC_PAGE_SIZE;
 
       try {
         const scryfallRes = await fetch('https://api.scryfall.com/cards/collection', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            identifiers: batch.map(n => ({ name: n }))
+            identifiers: nextSlice.map(n => ({ name: n }))
           })
         });
 
         if (!scryfallRes.ok) {
-          emptyState.textContent = 'Failed to load card objects from Scryfall collection endpoint.';
+          if (isInitial) emptyState.textContent = 'Failed to load card objects from Scryfall.';
           return;
         }
 
         const scryfallData = await scryfallRes.json();
-        const cards = scryfallData.data || [];
+        const rawCards = scryfallData.data || [];
+        const filteredCards = filterCardListLocally(rawCards);
 
         const sortChoice = searchSortSelect.value || 'cmc';
-        sortCardArray(cards, sortChoice);
+        sortCardArray(filteredCards, sortChoice);
 
-        const filterName = document.getElementById('search-name').value.trim().toLowerCase();
-        const filterSupertype = document.getElementById('search-supertype').value.trim().toLowerCase();
-        const filterSubtype = document.getElementById('search-subtype').value.trim().toLowerCase();
-        const filterText = document.getElementById('search-text').value.trim().toLowerCase();
-
-        const activeToggles = Array.from(document.querySelectorAll('.color-toggle.active')).map(btn => btn.dataset.color);
-        const colored = activeToggles.filter(c => c !== 'C');
-        const hasColorless = activeToggles.includes('C');
-        const matchAllColors = document.getElementById('match-all-colors').checked;
-
-        const filteredCards = cards.filter(card => {
-          if (filterName && !card.name.toLowerCase().includes(filterName)) return false;
-
-          const typeLine = (card.type_line || (card.card_faces ? card.card_faces.map(f => f.type_line).join(' ') : '')).toLowerCase();
-          if (filterSupertype && !typeLine.includes(filterSupertype)) return false;
-          if (filterSubtype && !typeLine.includes(filterSubtype)) return false;
-
-          if (filterText) {
-            const terms = filterText.match(/"[^"]+"|\S+/g) || [];
-            const fullOracle = (card.oracle_text || (card.card_faces ? card.card_faces.map(f => f.oracle_text).join(' ') : '')).toLowerCase();
-            const matchesAll = terms.every(term => {
-              const clean = term.replace(/^"|"$/g, '').toLowerCase();
-              return fullOracle.includes(clean);
-            });
-            if (!matchesAll) return false;
-          }
-
-          if (activeToggles.length > 0) {
-            const cardId = card.color_identity || [];
-            if (activeToggles.length === 1 && hasColorless) {
-              if (cardId.length > 0) return false;
-            } else if (colored.length > 0) {
-              if (matchAllColors) {
-                const hasAll = colored.every(c => cardId.includes(c));
-                const hasNoExtra = cardId.every(c => colored.includes(c));
-                if (!hasAll || !hasNoExtra) return false;
-              } else {
-                const subset = cardId.every(c => colored.includes(c));
-                if (!subset) return false;
-                if (!hasColorless && cardId.length === 0) return false;
-              }
-            }
-          }
-          return true;
-        });
-
-        if (filteredCards.length === 0) {
+        if (isInitial && filteredCards.length === 0) {
           emptyState.textContent = 'No EDHREC Pre-FIRE recommendations match the specified search filters.';
+          loadMoreWrap.style.display = 'none';
           return;
         }
 
         emptyState.style.display = 'none';
-        renderResults(filteredCards);
+        renderResults(filteredCards, !isInitial);
+
+        if (edhrecCurrentIndex < edhrecFullFilteredList.length) {
+          loadMoreWrap.style.display = 'flex';
+          btnLoadMore.disabled = false;
+          btnLoadMore.textContent = 'Load More';
+        } else {
+          loadMoreWrap.style.display = 'none';
+        }
 
       } catch (err) {
-        emptyState.textContent = `Error loading cards: ${err.message}`;
+        if (isInitial) emptyState.textContent = `Error loading cards: ${err.message}`;
+      } finally {
+        btnLoadMore.disabled = false;
+        btnLoadMore.textContent = 'Load More';
       }
     }
 
@@ -1790,13 +1956,34 @@
           queryParts.push('date<=rna');
         }
       } else if (isCommanderSearchMode) {
+        queryParts.push('(is:commander or (is:front t:legendary t:vehicle))', '-name:"Balamb Garden"', 'f:commander');
         if (commanderPoolMode === 'prefire') {
-          queryParts.push('(is:commander or (t:legendary t:vehicle))', 'date<=rna', 'f:commander');
-        } else {
-          queryParts.push('(is:commander or (t:legendary t:vehicle))', 'f:commander');
+          queryParts.push('date<=rna');
         }
       } else {
         queryParts.push('date<=rna', 'f:commander');
+      }
+
+      // Automatically combine color identities of ALL active commanders (Partner, Background, Friends Forever, etc.)
+      if (!isCommanderSearchMode && !isPartnerSearchMode && commanders.length > 0 && activeToggles.length === 0) {
+        let combinedIdentity = new Set();
+        commanders.forEach(cmdr => {
+          if (Array.isArray(cmdr.color_identity) && cmdr.color_identity.length > 0) {
+            cmdr.color_identity.forEach(c => combinedIdentity.add(c.toUpperCase()));
+          } else {
+            // Fallback for older stored cards
+            const mc = (cmdr.mana_cost || '').toUpperCase();
+            ['W','U','B','R','G'].forEach(col => {
+              if (mc.includes(col)) combinedIdentity.add(col);
+            });
+          }
+        });
+
+        if (combinedIdentity.size > 0) {
+          queryParts.push(`id<=${Array.from(combinedIdentity).join('').toLowerCase()}`);
+        } else {
+          queryParts.push('id:c');
+        }
       }
 
       if (name) queryParts.push(`name:"${name}"`);
@@ -1834,6 +2021,7 @@
       const emptyState = document.getElementById('empty-state');
 
       resultsGrid.innerHTML = '';
+      loadMoreWrap.style.display = 'none';
       emptyState.style.display = 'block';
 
       if (isPartnerSearchMode) {
@@ -1842,11 +2030,14 @@
         emptyState.textContent = commanderPoolMode === 'prefire'
           ? 'Searching Pre-FIRE legal commanders...'
           : 'Searching all legal commanders (up to current date)...';
+      } else if (isShowingStaples) {
+        emptyState.textContent = 'Searching Pre-FIRE staples sorted by EDHREC popularity...';
       } else {
         emptyState.textContent = 'Searching Scryfall database (Ravnica Allegiance & prior)...';
       }
 
-      const url = `https://api.scryfall.com/cards/search?q=${encodeURIComponent(queryParts.join(' '))}&unique=cards&order=${sortChoice}&dir=asc`;
+      const sortParam = isShowingStaples ? 'edhrec' : sortChoice;
+      const url = `https://api.scryfall.com/cards/search?q=${encodeURIComponent(queryParts.join(' '))}&unique=cards&order=${sortParam}&dir=asc`;
 
       try {
         const response = await fetch(url);
@@ -1865,12 +2056,59 @@
         }
 
         const cards = data.data;
-        sortCardArray(cards, sortChoice);
+        if (!isShowingStaples) {
+          sortCardArray(cards, sortChoice);
+        }
+
+        nextSearchPageUrl = data.has_more ? data.next_page : null;
 
         emptyState.style.display = 'none';
-        renderResults(cards);
+        renderResults(cards, false);
+
+        if (nextSearchPageUrl) {
+          loadMoreWrap.style.display = 'flex';
+          btnLoadMore.disabled = false;
+          btnLoadMore.textContent = 'Load More';
+        }
       } catch (err) {
         emptyState.textContent = 'Network error. Please check your connection.';
+      }
+    }
+
+    async function loadMoreScryfall() {
+      if (!nextSearchPageUrl) return;
+      btnLoadMore.disabled = true;
+      btnLoadMore.textContent = 'Loading...';
+
+      try {
+        const response = await fetch(nextSearchPageUrl);
+        const data = await response.json();
+
+        if (data.data && data.data.length > 0) {
+          const cards = data.data;
+          const sortChoice = searchSortSelect.value || 'cmc';
+          if (!isShowingStaples) {
+            sortCardArray(cards, sortChoice);
+          }
+
+          nextSearchPageUrl = data.has_more ? data.next_page : null;
+          renderResults(cards, true);
+
+          if (nextSearchPageUrl) {
+            loadMoreWrap.style.display = 'flex';
+            btnLoadMore.disabled = false;
+            btnLoadMore.textContent = 'Load More';
+          } else {
+            loadMoreWrap.style.display = 'none';
+          }
+        } else {
+          loadMoreWrap.style.display = 'none';
+        }
+      } catch (e) {
+        console.error('Failed to load next page', e);
+      } finally {
+        btnLoadMore.disabled = false;
+        btnLoadMore.textContent = 'Load More';
       }
     }
 
@@ -1888,10 +2126,9 @@
           queryParts.push('date<=rna');
         }
       } else if (isCommanderSearchMode) {
+        queryParts.push('(is:commander or (is:front t:legendary t:vehicle))', '-name:"Balamb Garden"', 'f:commander');
         if (commanderPoolMode === 'prefire') {
-          queryParts.push('(is:commander or (t:legendary t:vehicle))', 'date<=rna', 'f:commander');
-        } else {
-          queryParts.push('(is:commander or (t:legendary t:vehicle))', 'f:commander');
+          queryParts.push('date<=rna');
         }
       }
 
@@ -1916,6 +2153,7 @@
       const emptyState = document.getElementById('empty-state');
 
       resultsGrid.innerHTML = '';
+      loadMoreWrap.style.display = 'none';
       emptyState.style.display = 'block';
       emptyState.textContent = 'Selecting a random commander...';
 
@@ -1945,6 +2183,7 @@
     function renderSingleRandomCommander(card) {
       const resultsGrid = document.getElementById('results-grid');
       resultsGrid.innerHTML = '';
+      loadMoreWrap.style.display = 'none';
 
       let faces = [];
       if (card.card_faces && card.card_faces.length > 1 && card.card_faces[0].image_uris) {
@@ -2018,10 +2257,12 @@
       resultsGrid.appendChild(stage);
     }
 
-    function renderResults(cards) {
+    function renderResults(cards, append = false) {
       const resultsGrid = document.getElementById('results-grid');
       resultsGrid.style.display = 'grid';
-      resultsGrid.innerHTML = '';
+      if (!append) {
+        resultsGrid.innerHTML = '';
+      }
 
       cards.forEach(card => {
         let faces = [];
@@ -2042,6 +2283,7 @@
 
         const cardItem = document.createElement('div');
         cardItem.className = 'card-item';
+        cardItem.dataset.cardName = card.name;
 
         const img = document.createElement('img');
         img.src = faces[0];
@@ -2078,14 +2320,55 @@
         } else {
           const addBtn = document.createElement('button');
           addBtn.className = 'btn-add';
-          addBtn.textContent = '+ Add to Deck';
-          addBtn.onclick = () => addToDeck(card.name, faces, manaCost, cmc);
+          addBtn.dataset.cardName = card.name;
+          addBtn.dataset.cardFaces = JSON.stringify(faces);
+          addBtn.dataset.cardManaCost = manaCost;
+          addBtn.dataset.cardCmc = cmc;
+
+          const isInDeck = !!deck[card.name];
+          if (isInDeck) {
+            addBtn.textContent = 'In Deck';
+            addBtn.classList.add('in-deck');
+            addBtn.disabled = true;
+          } else {
+            addBtn.textContent = '+ Add to Deck';
+            addBtn.disabled = false;
+            addBtn.onclick = () => addToDeck(card.name, faces, manaCost, cmc);
+          }
           actionWrap.appendChild(addBtn);
         }
 
         cardItem.appendChild(img);
         cardItem.appendChild(actionWrap);
         resultsGrid.appendChild(cardItem);
+      });
+    }
+
+    function syncSearchDeckState() {
+      document.querySelectorAll('.btn-add').forEach(addBtn => {
+        const cardName = addBtn.dataset.cardName;
+        if (!cardName) return;
+
+        if (deck[cardName]) {
+          addBtn.textContent = 'In Deck';
+          addBtn.classList.add('in-deck');
+          addBtn.disabled = true;
+          addBtn.onclick = null;
+        } else {
+          addBtn.textContent = '+ Add to Deck';
+          addBtn.classList.remove('in-deck');
+          addBtn.disabled = false;
+
+          let faces = [];
+          try {
+            faces = JSON.parse(addBtn.dataset.cardFaces || '[]');
+          } catch (e) {}
+
+          const manaCost = addBtn.dataset.cardManaCost || '';
+          const cmc = parseFloat(addBtn.dataset.cardCmc || '0');
+
+          addBtn.onclick = () => addToDeck(cardName, faces, manaCost, cmc);
+        }
       });
     }
 
@@ -2096,6 +2379,8 @@
         name: card.name,
         faces: faces || [],
         mana_cost: manaCost || '',
+        color_identity: card.color_identity || [],
+        type_line: card.type_line || '',
         cmc: (typeof cmc === 'number') ? cmc : parseCmcFromManaCost(manaCost),
         partnerInfo: partnerInfo
       };
@@ -2127,11 +2412,13 @@
 
       setCommanderSearchMode(false);
       setEdhrecButtonState(false);
+      setStaplesButtonState(false);
 
       const resultsGrid = document.getElementById('results-grid');
       const emptyState = document.getElementById('empty-state');
       resultsGrid.style.display = 'grid';
       resultsGrid.innerHTML = '';
+      loadMoreWrap.style.display = 'none';
       emptyState.style.display = 'block';
       emptyState.textContent = `Commander set to "${card.name}". Search engine restored to pre-FIRE pool (Ravnica Allegiance & prior).`;
 
@@ -2144,6 +2431,8 @@
         name: card.name,
         faces: faces || [],
         mana_cost: manaCost || '',
+        color_identity: card.color_identity || [],
+        type_line: card.type_line || '',
         cmc: (typeof cmc === 'number') ? cmc : parseCmcFromManaCost(manaCost)
       };
 
@@ -2152,11 +2441,13 @@
 
       setCommanderSearchMode(false);
       setEdhrecButtonState(false);
+      setStaplesButtonState(false);
 
       const resultsGrid = document.getElementById('results-grid');
       const emptyState = document.getElementById('empty-state');
       resultsGrid.style.display = 'grid';
       resultsGrid.innerHTML = '';
+      loadMoreWrap.style.display = 'none';
       emptyState.style.display = 'block';
       emptyState.textContent = `Partner set to "${card.name}". Search engine restored to pre-FIRE pool (Ravnica Allegiance & prior).`;
 
@@ -2168,6 +2459,7 @@
       if (commanders.length !== 1 || !commanders[0].partnerInfo) return;
       clearSearchInputs();
       setEdhrecButtonState(false);
+      setStaplesButtonState(false);
       const partnerInfo = commanders[0].partnerInfo;
       isPartnerSearchMode = true;
       isCommanderSearchMode = true;
@@ -2204,6 +2496,7 @@
             const emptyState = document.getElementById('empty-state');
             resultsGrid.style.display = 'grid';
             resultsGrid.innerHTML = '';
+            loadMoreWrap.style.display = 'none';
             emptyState.style.display = 'block';
             emptyState.textContent = 'Commander search canceled. Search engine restored to pre-FIRE pool (Ravnica Allegiance & prior).';
           } else {
@@ -2224,12 +2517,14 @@
           const emptyState = document.getElementById('empty-state');
           resultsGrid.style.display = 'grid';
           resultsGrid.innerHTML = '';
+          loadMoreWrap.style.display = 'none';
           emptyState.style.display = 'block';
           emptyState.textContent = 'Search closed. Search engine restored to pre-FIRE pool (Ravnica Allegiance & prior).';
         } else {
           commanders = [];
           localStorage.removeItem('prefire_commanders');
           setEdhrecButtonState(false);
+          setStaplesButtonState(false);
           setCommanderSearchMode(true);
           executeSearch();
         }
@@ -2253,6 +2548,7 @@
             const emptyState = document.getElementById('empty-state');
             resultsGrid.style.display = 'grid';
             resultsGrid.innerHTML = '';
+            loadMoreWrap.style.display = 'none';
             emptyState.style.display = 'block';
             emptyState.textContent = 'Search closed. Search engine restored to pre-FIRE pool (Ravnica Allegiance & prior).';
             return;
@@ -2279,7 +2575,7 @@
         row.appendChild(contentWrap);
         wrap.appendChild(row);
 
-        if (!cmdr.mana_cost || typeof cmdr.cmc !== 'number') {
+        if (!cmdr.mana_cost || typeof cmdr.cmc !== 'number' || !cmdr.color_identity) {
           ensureCardData(cmdr.name, cmdr);
         }
       });
@@ -2300,13 +2596,9 @@
       const cardCmc = (typeof cmc === 'number') ? cmc : parseCmcFromManaCost(manaCost);
       if (!deck[name]) {
         deck[name] = { count: 1, faces: faces || [], mana_cost: manaCost || '', cmc: cardCmc };
-      } else {
-        deck[name].count += 1;
-        if (faces && faces.length > 0) deck[name].faces = faces;
-        if (manaCost) deck[name].mana_cost = manaCost;
-        if (typeof cmc === 'number') deck[name].cmc = cmc;
       }
       saveAndRenderDeck();
+      syncSearchDeckState();
     }
 
     function recordRecentlyRemoved(name, faces, manaCost, cmc) {
@@ -2335,6 +2627,7 @@
         hidePreview();
       }
       saveAndRenderDeck();
+      syncSearchDeckState();
     }
 
     function positionPreview(targetElement) {
@@ -2370,8 +2663,9 @@
       const needsMana = !cardRef || !cardRef.mana_cost;
       const needsCmc = !cardRef || typeof cardRef.cmc !== 'number';
       const needsPartner = !cardRef || !cardRef.partnerInfo;
+      const needsId = !cardRef || !cardRef.color_identity;
 
-      if (!needsFaces && !needsMana && !needsCmc && !needsPartner) return cardRef.faces;
+      if (!needsFaces && !needsMana && !needsCmc && !needsPartner && !needsId) return cardRef.faces;
 
       try {
         const res = await fetch(`https://api.scryfall.com/cards/named?exact=${encodeURIComponent(name)}`);
@@ -2385,6 +2679,16 @@
           }
           if (mc && cardRef && !cardRef.mana_cost) {
             cardRef.mana_cost = mc;
+            updated = true;
+          }
+
+          if (data.color_identity && cardRef && !cardRef.color_identity) {
+            cardRef.color_identity = data.color_identity;
+            updated = true;
+          }
+
+          if (data.type_line && cardRef && !cardRef.type_line) {
+            cardRef.type_line = data.type_line;
             updated = true;
           }
 
@@ -2699,6 +3003,7 @@
         deck = {};
         hidePreview();
         saveAndRenderDeck();
+        syncSearchDeckState();
       }
     });
 
