@@ -982,7 +982,7 @@
       background-color: #4a8be5;
     }
 
-    /* Card Preview Wrap and Elements */
+    /* Card Preview Wrap and Elements (Desktop default) */
     #card-preview-wrap {
       position: fixed;
       display: none;
@@ -1449,38 +1449,40 @@
         display: inline-block;
       }
 
-      /* Restored Full-Size Mobile Card Preview Wrap */
+      /* Full-size preview on mobile without desktop 240px clipping */
       #card-preview-wrap {
         display: none;
         position: fixed;
-        top: 28px;
+        top: 36px;
         left: 50%;
         transform: translateX(-50%) !important;
-        width: min(84vw, 320px);
-        max-height: calc(100dvh - 120px);
+        width: min(88vw, 360px);
+        max-height: calc(100dvh - 110px);
         z-index: 9999;
         pointer-events: auto;
+        overflow: visible;
       }
 
       #card-preview {
-        width: 100%;
-        max-height: calc(100dvh - 120px);
+        width: 100% !important;
+        height: auto !important;
+        max-height: calc(100dvh - 110px);
         aspect-ratio: 488 / 680;
         object-fit: contain;
-        border-radius: 12px;
+        border-radius: 14px;
         border: 2px solid var(--border-color);
-        box-shadow: 0 12px 35px rgba(0, 0, 0, 0.95), 0 0 0 9999px rgba(0, 0, 0, 0.55);
+        box-shadow: 0 16px 45px rgba(0, 0, 0, 0.98), 0 0 0 9999px rgba(0, 0, 0, 0.65);
         background-color: #1a1a1a;
         cursor: pointer;
         display: block;
       }
 
-      /* Positioned clearly outside the top right corner */
+      /* Floating yellow X placed completely outside the top-right corner */
       .btn-close-mobile-preview {
         display: flex !important;
         position: absolute;
-        top: -22px;
-        right: -22px;
+        top: -18px;
+        right: -18px;
         width: 44px;
         height: 44px;
         background-color: rgba(18, 18, 18, 0.96);
@@ -2561,8 +2563,6 @@
           comboKey = `${slug1}-${slug2}`;
         } else if (t2.includes('doctor') && !t1.includes('doctor')) {
           comboKey = `${slug2}-${slug1}`;
-        } else if (t1.includes('doctor') && !t2.includes('doctor')) {
-          comboKey = `${slug1}-${slug2}`;
         } else {
           comboKey = (slug1 < slug2) ? `${slug1}-${slug2}` : `${slug2}-${slug1}`;
         }
@@ -3491,7 +3491,7 @@
       if (window.innerWidth <= 768) {
         previewWrapEl.style.transform = 'translateX(-50%)';
         previewWrapEl.style.left = '50%';
-        previewWrapEl.style.top = '28px';
+        previewWrapEl.style.top = '36px';
         return;
       }
 
