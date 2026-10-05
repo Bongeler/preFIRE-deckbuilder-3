@@ -249,7 +249,7 @@
     .sort-control {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
       flex-wrap: wrap;
     }
 
@@ -259,7 +259,7 @@
       gap: 6px;
     }
 
-    .sort-control label {
+    .sort-control label:not(.exclude-lands-label) {
       font-size: 11px;
       text-transform: uppercase;
       letter-spacing: 0.5px;
@@ -1240,33 +1240,59 @@
         gap: 6px;
       }
 
+      /* Single 3-column row: Sort dropdown (left) | Stacked Exclude Lands (middle) | Stacked Suggestions/Staples (right) */
       .sort-control {
         display: flex;
+        flex-direction: row;
         justify-content: space-between;
         align-items: center;
         width: 100%;
-        gap: 8px;
+        gap: 4px;
       }
 
       .sort-left-group {
         display: flex;
-        flex-direction: column;
-        align-items: flex-start;
+        flex-direction: row;
+        align-items: center;
         gap: 4px;
         flex-shrink: 0;
+      }
+
+      .sort-select {
+        padding: 5px 6px;
+        font-size: 11px;
+      }
+
+      .exclude-lands-label {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        font-size: 9px;
+        line-height: 1.1;
+        gap: 3px;
+        text-align: center;
+        margin: 0;
+        flex-shrink: 0;
+      }
+
+      .exclude-lands-label input[type="checkbox"] {
+        width: 16px;
+        height: 16px;
+        margin: 0;
       }
 
       .suggestion-buttons-wrap {
         display: flex;
         flex-direction: column;
-        gap: 4px;
+        gap: 3px;
         align-items: stretch;
-        flex: 1;
-        max-width: 185px;
+        flex-shrink: 0;
+        min-width: 130px;
       }
 
       .btn-edhrec-toggle, .btn-staples-toggle {
-        padding: 5px 8px;
+        padding: 4px 6px;
         font-size: 10px;
         text-align: center;
         width: 100%;
@@ -1283,7 +1309,7 @@
         font-size: 11px;
       }
 
-      .all-colors-label, .exclude-lands-label {
+      .all-colors-label {
         font-size: 11px;
       }
 
@@ -1418,18 +1444,16 @@
         </div>
         <div class="sort-control">
           <div class="sort-left-group">
-            <div style="display: flex; align-items: center; gap: 4px;">
-              <label for="search-sort">Sort:</label>
-              <select id="search-sort" class="sort-select">
-                <option value="cmc" selected>Mana Value</option>
-                <option value="name">Name</option>
-              </select>
-            </div>
-            <label class="exclude-lands-label">
-              <input type="checkbox" id="exclude-lands">
-              Exclude Lands
-            </label>
+            <label for="search-sort">Sort:</label>
+            <select id="search-sort" class="sort-select">
+              <option value="cmc" selected>Mana Value</option>
+              <option value="name">Name</option>
+            </select>
           </div>
+          <label class="exclude-lands-label">
+            <input type="checkbox" id="exclude-lands">
+            <span>Exclude Lands</span>
+          </label>
           <div class="suggestion-buttons-wrap">
             <button type="button" class="btn-edhrec-toggle" id="btn-edhrec-toggle">EDHREC Suggestions</button>
             <button type="button" class="btn-staples-toggle" id="btn-staples-toggle">Commander Staples</button>
