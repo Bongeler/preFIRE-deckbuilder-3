@@ -1449,7 +1449,6 @@
         display: inline-block;
       }
 
-      /* Full-size preview on mobile restored to previous large scale */
       #card-preview-wrap {
         display: none;
         position: fixed;
@@ -1477,7 +1476,6 @@
         display: block;
       }
 
-      /* Yellow X moved further outside the top-right corner */
       .btn-close-mobile-preview {
         display: flex !important;
         position: absolute;
@@ -1964,7 +1962,7 @@
       }
     });
 
-    // --- Robust Touch Swipe Navigation for Mobile Preview Pane ---
+    // --- Mobile-Only Swipe Navigation with Boundary Limits (No Wrapping) ---
     let touchStartY = 0;
     let touchEndY = 0;
 
@@ -1978,10 +1976,9 @@
       if (window.innerWidth <= 768 && e.changedTouches.length === 1) {
         touchEndY = e.changedTouches[0].clientY;
         const deltaY = touchEndY - touchStartY;
-        const swipeThreshold = 35; // minimum distance in pixels
+        const swipeThreshold = 40;
 
         if (Math.abs(deltaY) > swipeThreshold) {
-          // Swipe Up -> next card; Swipe Down -> previous card
           navigatePreviewCard(deltaY < 0 ? 'next' : 'prev');
         }
       }
@@ -2004,11 +2001,19 @@
       const currentIndex = items.findIndex(item => item.name === currentPreview.name);
       if (currentIndex === -1) return;
 
-      let nextIndex;
+      let nextIndex = currentIndex;
       if (direction === 'next') {
-        nextIndex = (currentIndex + 1) % items.length;
+        if (currentIndex < items.length - 1) {
+          nextIndex = currentIndex + 1;
+        } else {
+          return; // Stop at bottom boundary
+        }
       } else {
-        nextIndex = (currentIndex - 1 + items.length) % items.length;
+        if (currentIndex > 0) {
+          nextIndex = currentIndex - 1;
+        } else {
+          return; // Stop at top boundary
+        }
       }
 
       const targetItem = items[nextIndex];
@@ -2082,7 +2087,7 @@
         emptyState.textContent = 'Closed EDHREC suggestions. Enter terms above and click Search.';
       } else {
         if (commanders.length === 0) {
-          alert('Please choose a commander first to view EDHREC recommendations.');
+          alert('Please choose a commander first to load EDHREC recommendations.');
           return;
         }
         clearSearchInputs();
