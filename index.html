@@ -982,7 +982,7 @@
       background-color: #4a8be5;
     }
 
-    /* Card Preview Wrap and Elements (Desktop default) */
+    /* Card Preview Wrap and Elements */
     #card-preview-wrap {
       position: fixed;
       display: none;
@@ -1962,7 +1962,7 @@
       }
     });
 
-    // --- Mobile-Only Swipe Navigation with Boundary Limits (No Wrapping) ---
+    // --- Mobile-Only Swipe Navigation (Cards Only, No Wrap-Around) ---
     let touchStartY = 0;
     let touchEndY = 0;
 
@@ -1984,26 +1984,20 @@
       }
     }, { passive: true });
 
-    function getAllNavigableCardNames() {
-      let list = [];
-      commanders.forEach(c => list.push({ name: c.name, faces: c.faces, isCommander: true }));
-      const sortedDeckNames = getSortedCardNames();
-      sortedDeckNames.forEach(name => {
-        list.push({ name: name, faces: deck[name].faces, isCommander: false });
-      });
-      return list;
+    function getNavigableDeckCardNames() {
+      return getSortedCardNames(); // Only main card list entries, excluding commanders
     }
 
     function navigatePreviewCard(direction) {
-      const items = getAllNavigableCardNames();
-      if (items.length <= 1) return;
+      const cardNames = getNavigableDeckCardNames();
+      if (cardNames.length <= 1) return;
 
-      const currentIndex = items.findIndex(item => item.name === currentPreview.name);
+      const currentIndex = cardNames.indexOf(currentPreview.name);
       if (currentIndex === -1) return;
 
       let nextIndex = currentIndex;
       if (direction === 'next') {
-        if (currentIndex < items.length - 1) {
+        if (currentIndex < cardNames.length - 1) {
           nextIndex = currentIndex + 1;
         } else {
           return; // Stop at bottom boundary
@@ -2016,13 +2010,10 @@
         }
       }
 
-      const targetItem = items[nextIndex];
-      let targetRow = document.querySelector(`.deck-entry[data-card-name="${CSS.escape(targetItem.name)}"]`);
-      if (!targetRow) {
-        targetRow = document.querySelector('.commander-entry');
-      }
+      const targetName = cardNames[nextIndex];
+      const targetRow = document.querySelector(`.deck-entry[data-card-name="${CSS.escape(targetName)}"]`);
       if (targetRow) {
-        showPreview(targetRow, targetItem.name, targetItem.faces);
+        showPreview(targetRow, targetName, deck[targetName].faces);
       }
     }
 
