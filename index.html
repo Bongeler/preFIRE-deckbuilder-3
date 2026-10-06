@@ -228,7 +228,7 @@
     .color-toggle[data-color="G"].active { background-color: #2e7d32; }
     .color-toggle[data-color="C"].active { background-color: #616161; }
 
-    .all-colors-label, .exclude-lands-label {
+    .all-colors-label, .exclude-lands-label, .no-game-changers-label {
       display: flex;
       align-items: center;
       gap: 6px;
@@ -244,7 +244,8 @@
     }
 
     .all-colors-label input[type="checkbox"],
-    .exclude-lands-label input[type="checkbox"] {
+    .exclude-lands-label input[type="checkbox"],
+    .no-game-changers-label input[type="checkbox"] {
       cursor: pointer;
       width: 15px;
       height: 15px;
@@ -264,7 +265,7 @@
       gap: 6px;
     }
 
-    .sort-control label:not(.exclude-lands-label) {
+    .sort-control label:not(.exclude-lands-label):not(.no-game-changers-label) {
       font-size: 11px;
       text-transform: uppercase;
       letter-spacing: 0.5px;
@@ -413,6 +414,31 @@
       grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
       gap: 16px;
       width: 100%;
+    }
+
+    .category-section {
+      width: 100%;
+      margin-bottom: 24px;
+    }
+
+    .category-header {
+      font-size: 16px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--cyan-btn);
+      border-bottom: 2px solid #2a2a2a;
+      padding-bottom: 6px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .category-header span.cat-count {
+      font-size: 15px;
+      color: var(--text-muted);
+      font-weight: 700;
     }
 
     .load-more-wrap {
@@ -1282,7 +1308,7 @@
 
       header {
         padding: 6px 10px;
-        max-height: 42vh;
+        max-height: 44vh;
         overflow-y: auto;
         gap: 6px;
       }
@@ -1345,7 +1371,7 @@
         font-size: 11px;
       }
 
-      .exclude-lands-label {
+      .exclude-lands-label, .no-game-changers-label {
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -1358,7 +1384,8 @@
         flex-shrink: 0;
       }
 
-      .exclude-lands-label input[type="checkbox"] {
+      .exclude-lands-label input[type="checkbox"],
+      .no-game-changers-label input[type="checkbox"] {
         width: 16px;
         height: 16px;
         margin: 0;
@@ -1370,7 +1397,7 @@
         gap: 3px;
         align-items: stretch;
         flex-shrink: 0;
-        min-width: 130px;
+        min-width: 125px;
       }
 
       .btn-edhrec-toggle, .btn-staples-toggle {
@@ -1566,6 +1593,10 @@
             <input type="checkbox" id="exclude-lands">
             <span>Exclude Lands</span>
           </label>
+          <label class="no-game-changers-label">
+            <input type="checkbox" id="no-game-changers">
+            <span>No Game Changers</span>
+          </label>
           <div class="suggestion-buttons-wrap">
             <button type="button" class="btn-edhrec-toggle" id="btn-edhrec-toggle">EDHREC Suggestions</button>
             <button type="button" class="btn-staples-toggle" id="btn-staples-toggle">Commander Staples</button>
@@ -1715,6 +1746,46 @@
       document.getElementById('search-text').value = '';
     }
 
+    const gameChangerNamesSet = new Set([
+      "ad nauseam", "ancient tomb", "aura shards", "biorhythm", "bolas's citadel",
+      "braids, cabal minion", "chrome mox", "coalition victory", "consecrated sphinx",
+      "crop rotation", "cyclonic rift", "deflecting swat", "demonic tutor",
+      "drannith magistrate", "enlightened tutor", "expropriate", "farewell",
+      "field of the dead", "fierce guardianship", "food chain", "force of will",
+      "gaea's cradle", "gamble", "gifts ungiven", "glacial chasm",
+      "grand arbiter augustin iv", "grim monolith", "humility", "imperial seal",
+      "intuition", "jeska's will", "jin-gitaxias, core augur", "kinnan, bonder prodigy",
+      "lion's eye diamond", "mana vault", "mishra's workshop", "mox diamond",
+      "mystical tutor", "narset, parter of veils", "natural order", "necropotence",
+      "notion thief", "opposition agent", "orcish bowmasters", "panoptic mirror",
+      "rhystic study", "seedborn muse", "serra's sanctum", "smothering tithe",
+      "survival of the fittest", "sway of the stars", "teferi's protection",
+      "tergrid, god of fright", "tergrid, god of fright // tergrid's lantern",
+      "thassa's oracle", "the one ring", "the tabernacle at pendrell vale",
+      "underworld breach", "urza, lord high artificer", "vampiric tutor",
+      "vorinclex, voice of hunger", "winota, joiner of forces", "worldly tutor",
+      "yuriko, the tiger's shadow"
+    ]);
+
+    function isGameChangerCard(card) {
+      const full = (card.name || '').trim().toLowerCase();
+      const front = full.split('//')[0].trim();
+      return gameChangerNamesSet.has(full) || gameChangerNamesSet.has(front);
+    }
+
+    function getCardPrimaryType(card) {
+      const typeLine = (card.type_line || (card.card_faces ? card.card_faces.map(f => f.type_line).join(' ') : '')).toLowerCase();
+      if (typeLine.includes('land')) return 'Lands';
+      if (typeLine.includes('creature')) return 'Creatures';
+      if (typeLine.includes('instant')) return 'Instants';
+      if (typeLine.includes('sorcery')) return 'Sorceries';
+      if (typeLine.includes('artifact')) return 'Artifacts';
+      if (typeLine.includes('enchantment')) return 'Enchantments';
+      if (typeLine.includes('planeswalker')) return 'Planeswalkers';
+      if (typeLine.includes('battle')) return 'Battles';
+      return 'Other';
+    }
+
     let prefireNamesSet = new Set();
     let edhrecCache = {};
     let partnersCache = {};
@@ -1722,9 +1793,6 @@
     let isShowingStaples = false;
 
     let nextSearchPageUrl = null;
-    let edhrecFullFilteredList = [];
-    let edhrecCurrentIndex = 0;
-    const EDHREC_PAGE_SIZE = 75;
 
     const loadMoreWrap = document.getElementById('load-more-wrap');
     const btnLoadMore = document.getElementById('btn-load-more');
@@ -1740,6 +1808,7 @@
     const previewEl = document.getElementById('card-preview');
     const btnCloseMobilePreview = document.getElementById('btn-close-mobile-preview');
     const excludeLandsCheckbox = document.getElementById('exclude-lands');
+    const noGameChangersCheckbox = document.getElementById('no-game-changers');
     const mobileTitlePopup = document.getElementById('mobile-title-popup');
     const btnMobileViewToggle = document.getElementById('btn-mobile-view-toggle');
 
@@ -1749,9 +1818,7 @@
     const btnMobileSelectCommander = document.getElementById('btn-mobile-select-commander');
 
     btnLoadMore.addEventListener('click', () => {
-      if (isShowingEdhrec) {
-        loadMoreEdhrec();
-      } else if (nextSearchPageUrl) {
+      if (nextSearchPageUrl) {
         loadMoreScryfall();
       }
     });
@@ -1962,7 +2029,6 @@
       }
     });
 
-    // --- Mobile-Only Swipe Navigation (Cards Only, No Wrap-Around) ---
     let touchStartY = 0;
     let touchEndY = 0;
 
@@ -1985,7 +2051,7 @@
     }, { passive: true });
 
     function getNavigableDeckCardNames() {
-      return getSortedCardNames(); // Only main card list entries, excluding commanders
+      return getSortedCardNames();
     }
 
     function navigatePreviewCard(direction) {
@@ -2000,13 +2066,13 @@
         if (currentIndex < cardNames.length - 1) {
           nextIndex = currentIndex + 1;
         } else {
-          return; // Stop at bottom boundary
+          return;
         }
       } else {
         if (currentIndex > 0) {
           nextIndex = currentIndex - 1;
         } else {
-          return; // Stop at top boundary
+          return;
         }
       }
 
@@ -2024,6 +2090,11 @@
       if (!e.target.closest('#mobile-title-popup') && !e.target.closest('.saved-deck-info')) {
         hideMobileTitlePopup();
       }
+      if (removedPanel.classList.contains('open')) {
+        if (!e.target.closest('#recently-removed-panel') && !e.target.closest('#btn-toggle-removed')) {
+          setRecentlyRemovedOpen(false);
+        }
+      }
     }, { passive: true });
 
     document.addEventListener('click', (e) => {
@@ -2032,6 +2103,11 @@
       }
       if (!e.target.closest('#mobile-title-popup') && !e.target.closest('.saved-deck-info')) {
         hideMobileTitlePopup();
+      }
+      if (removedPanel.classList.contains('open')) {
+        if (!e.target.closest('#recently-removed-panel') && !e.target.closest('#btn-toggle-removed')) {
+          setRecentlyRemovedOpen(false);
+        }
       }
     });
 
@@ -2078,7 +2154,6 @@
         emptyState.textContent = 'Closed EDHREC suggestions. Enter terms above and click Search.';
       } else {
         if (commanders.length === 0) {
-          // If no commander is chosen, load the top 75 EDHREC commanders in order!
           setStaplesButtonState(false);
           setEdhrecButtonState(true);
           executeTopCommandersSearch();
@@ -2124,7 +2199,7 @@
         }
 
         const cards = data.data.slice(0, 75);
-        nextSearchPageUrl = null; // Top 75 capped
+        nextSearchPageUrl = null;
 
         emptyState.style.display = 'none';
         renderResults(cards, false);
@@ -2537,6 +2612,14 @@
       }
     });
 
+    noGameChangersCheckbox.addEventListener('change', () => {
+      if (isShowingEdhrec) {
+        executeEdhrecSearch();
+      } else {
+        executeSearch();
+      }
+    });
+
     document.getElementById('btn-search').addEventListener('click', () => {
       setEdhrecButtonState(false);
       setStaplesButtonState(false);
@@ -2676,6 +2759,7 @@
       const filterSubtype = document.getElementById('search-subtype').value.trim().toLowerCase();
       const filterText = document.getElementById('search-text').value.trim().toLowerCase();
       const excludeLands = excludeLandsCheckbox.checked;
+      const noGameChangers = noGameChangersCheckbox.checked;
 
       const activeToggles = Array.from(document.querySelectorAll('.color-toggle.active')).map(btn => btn.dataset.color);
       const colored = activeToggles.filter(c => c !== 'C');
@@ -2686,6 +2770,7 @@
         const typeLine = (card.type_line || (card.card_faces ? card.card_faces.map(f => f.type_line).join(' ') : '')).toLowerCase();
 
         if (excludeLands && typeLine.includes('land')) return false;
+        if (noGameChangers && isGameChangerCard(card)) return false;
         if (filterName && !card.name.toLowerCase().includes(filterName)) return false;
         if (filterSupertype && !typeLine.includes(filterSupertype)) return false;
         if (filterSubtype && !typeLine.includes(filterSubtype)) return false;
@@ -2720,6 +2805,175 @@
       });
     }
 
+    function createCardElement(card) {
+      let faces = [];
+      if (card.card_faces && card.card_faces.length > 1 && card.card_faces[0].image_uris) {
+        faces = card.card_faces.map(f => f.image_uris?.normal).filter(Boolean);
+      } else if (card.image_uris?.normal) {
+        faces = [card.image_uris.normal];
+      }
+      if (faces.length === 0) return null;
+
+      let manaCost = card.mana_cost;
+      if (!manaCost && card.card_faces && card.card_faces.length > 0) {
+        manaCost = card.card_faces.map(f => f.mana_cost).filter(Boolean).join(' // ');
+      }
+      manaCost = manaCost || '';
+
+      const cmc = (typeof card.cmc === 'number') ? card.cmc : parseCmcFromManaCost(manaCost);
+
+      const cardItem = document.createElement('div');
+      cardItem.className = 'card-item';
+      cardItem.dataset.cardName = card.name;
+
+      const img = document.createElement('img');
+      img.src = faces[0];
+      img.alt = card.name;
+      img.loading = 'lazy';
+      img.dataset.faceIndex = "0";
+
+      if (faces.length > 1) {
+        img.style.cursor = 'pointer';
+        img.title = 'Click to flip card face';
+        img.onclick = () => {
+          let idx = parseInt(img.dataset.faceIndex, 10);
+          idx = (idx + 1) % faces.length;
+          img.dataset.faceIndex = idx;
+          img.src = faces[idx];
+        };
+      }
+
+      const actionWrap = document.createElement('div');
+      actionWrap.className = 'card-actions';
+
+      if (isPartnerSearchMode) {
+        const selectPartnerBtn = document.createElement('button');
+        selectPartnerBtn.className = 'btn-set-commander';
+        selectPartnerBtn.textContent = '★ Select Partner';
+        selectPartnerBtn.onclick = () => selectPartner(card, faces, manaCost, cmc);
+        actionWrap.appendChild(selectPartnerBtn);
+      } else if (isCommanderSearchMode) {
+        const selectCmdrBtn = document.createElement('button');
+        selectCmdrBtn.className = 'btn-set-commander';
+        selectCmdrBtn.textContent = '★ Select Commander';
+        selectCmdrBtn.onclick = () => selectCommander(card, faces, manaCost, cmc);
+        actionWrap.appendChild(selectCmdrBtn);
+      } else {
+        const addBtn = document.createElement('button');
+        addBtn.className = 'btn-add';
+        addBtn.dataset.cardName = card.name;
+        addBtn.dataset.cardFaces = JSON.stringify(faces);
+        addBtn.dataset.cardManaCost = manaCost;
+        addBtn.dataset.cardCmc = cmc;
+
+        const isInDeck = !!deck[card.name];
+        if (isInDeck) {
+          addBtn.textContent = 'In Deck';
+          addBtn.classList.add('in-deck');
+          addBtn.disabled = true;
+        } else {
+          addBtn.textContent = '+ Add to Deck';
+          addBtn.disabled = false;
+          addBtn.onclick = () => addToDeck(card.name, faces, manaCost, cmc);
+        }
+        actionWrap.appendChild(addBtn);
+      }
+
+      cardItem.appendChild(img);
+      cardItem.appendChild(actionWrap);
+      return cardItem;
+    }
+
+    function renderEdhrecCategorized(cards) {
+      const resultsGrid = document.getElementById('results-grid');
+      resultsGrid.innerHTML = '';
+      resultsGrid.style.display = 'block';
+
+      const sortChoice = searchSortSelect.value || 'cmc';
+
+      const typeOrder = [
+        'Creatures',
+        'Instants',
+        'Sorceries',
+        'Artifacts',
+        'Enchantments',
+        'Planeswalkers',
+        'Battles',
+        'Lands'
+      ];
+
+      const buckets = {
+        'Creatures': [],
+        'Instants': [],
+        'Sorceries': [],
+        'Artifacts': [],
+        'Enchantments': [],
+        'Planeswalkers': [],
+        'Battles': [],
+        'Lands': [],
+        'Other': []
+      };
+
+      cards.forEach(card => {
+        const cat = getCardPrimaryType(card);
+        if (buckets[cat]) {
+          buckets[cat].push(card);
+        } else {
+          buckets['Other'].push(card);
+        }
+      });
+
+      typeOrder.forEach(category => {
+        const list = buckets[category];
+        if (!list || list.length === 0) return;
+
+        sortCardArray(list, sortChoice);
+
+        const sec = document.createElement('div');
+        sec.className = 'category-section';
+
+        const head = document.createElement('div');
+        head.className = 'category-header';
+        head.innerHTML = `<span>${category}</span> <span class="cat-count">(${list.length})</span>`;
+
+        const subGrid = document.createElement('div');
+        subGrid.className = 'results-grid';
+
+        list.forEach(c => {
+          const el = createCardElement(c);
+          if (el) subGrid.appendChild(el);
+        });
+
+        sec.appendChild(head);
+        sec.appendChild(subGrid);
+        resultsGrid.appendChild(sec);
+      });
+
+      if (buckets['Other'].length > 0) {
+        const otherList = buckets['Other'];
+        sortCardArray(otherList, sortChoice);
+
+        const sec = document.createElement('div');
+        sec.className = 'category-section';
+
+        const head = document.createElement('div');
+        head.className = 'category-header';
+        head.innerHTML = `<span>Other</span> <span class="cat-count">(${otherList.length})</span>`;
+
+        const subGrid = document.createElement('div');
+        subGrid.className = 'results-grid';
+
+        otherList.forEach(c => {
+          const el = createCardElement(c);
+          if (el) subGrid.appendChild(el);
+        });
+
+        sec.appendChild(head);
+        sec.appendChild(subGrid);
+        resultsGrid.appendChild(sec);
+      }
+    }
+
     async function executeEdhrecSearch() {
       const resultsGrid = document.getElementById('results-grid');
       const emptyState = document.getElementById('empty-state');
@@ -2745,68 +2999,46 @@
         return;
       }
 
-      edhrecFullFilteredList = legalNames;
-      edhrecCurrentIndex = 0;
-      await loadMoreEdhrec(true);
-    }
-
-    async function loadMoreEdhrec(isInitial = false) {
-      const emptyState = document.getElementById('empty-state');
-
-      if (edhrecCurrentIndex >= edhrecFullFilteredList.length) {
-        loadMoreWrap.style.display = 'none';
-        return;
-      }
-
-      btnLoadMore.disabled = true;
-      btnLoadMore.textContent = 'Loading...';
-
-      const nextSlice = edhrecFullFilteredList.slice(edhrecCurrentIndex, edhrecCurrentIndex + EDHREC_PAGE_SIZE);
-      edhrecCurrentIndex += EDHREC_PAGE_SIZE;
+      emptyState.textContent = `Loading recommendations from Scryfall...`;
 
       try {
-        const scryfallRes = await fetch('https://api.scryfall.com/cards/collection', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            identifiers: nextSlice.map(n => ({ name: n }))
-          })
-        });
-
-        if (!scryfallRes.ok) {
-          if (isInitial) emptyState.textContent = 'Failed to load card objects from Scryfall.';
-          return;
+        const chunks = [];
+        for (let i = 0; i < legalNames.length; i += 75) {
+          chunks.push(legalNames.slice(i, i + 75));
         }
 
-        const scryfallData = await scryfallRes.json();
-        const rawCards = scryfallData.data || [];
+        const fetchPromises = chunks.map(chunk =>
+          fetch('https://api.scryfall.com/cards/collection', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              identifiers: chunk.map(n => ({ name: n }))
+            })
+          }).then(res => {
+            if (!res.ok) throw new Error('Failed collection request');
+            return res.json();
+          })
+        );
+
+        const responses = await Promise.all(fetchPromises);
+        let rawCards = [];
+        responses.forEach(data => {
+          if (data && data.data) {
+            rawCards = rawCards.concat(data.data);
+          }
+        });
+
         const filteredCards = filterCardListLocally(rawCards);
 
-        const sortChoice = searchSortSelect.value || 'cmc';
-        sortCardArray(filteredCards, sortChoice);
-
-        if (isInitial && filteredCards.length === 0) {
+        if (filteredCards.length === 0) {
           emptyState.textContent = 'No EDHREC Pre-FIRE recommendations match the specified search filters.';
-          loadMoreWrap.style.display = 'none';
           return;
         }
 
         emptyState.style.display = 'none';
-        renderResults(filteredCards, !isInitial);
-
-        if (edhrecCurrentIndex < edhrecFullFilteredList.length) {
-          loadMoreWrap.style.display = 'flex';
-          btnLoadMore.disabled = false;
-          btnLoadMore.textContent = 'Load More';
-        } else {
-          loadMoreWrap.style.display = 'none';
-        }
-
+        renderEdhrecCategorized(filteredCards);
       } catch (err) {
-        if (isInitial) emptyState.textContent = `Error loading cards: ${err.message}`;
-      } finally {
-        btnLoadMore.disabled = false;
-        btnLoadMore.textContent = 'Load More';
+        emptyState.textContent = `Error loading cards: ${err.message}`;
       }
     }
 
@@ -2818,6 +3050,7 @@
       const subtype = document.getElementById('search-subtype').value.trim();
       const text = document.getElementById('search-text').value.trim();
       const excludeLands = excludeLandsCheckbox.checked;
+      const noGameChangers = noGameChangersCheckbox.checked;
 
       const activeToggles = Array.from(document.querySelectorAll('.color-toggle.active')).map(btn => btn.dataset.color);
       const colored = activeToggles.filter(c => c !== 'C');
@@ -2842,6 +3075,10 @@
 
       if (excludeLands) {
         queryParts.push('-t:land');
+      }
+
+      if (noGameChangers && !isCommanderSearchMode) {
+        queryParts.push('-is:gamechanger');
       }
 
       if (!isCommanderSearchMode && !isPartnerSearchMode && commanders.length > 0 && activeToggles.length === 0) {
@@ -2899,6 +3136,7 @@
       const emptyState = document.getElementById('empty-state');
 
       resultsGrid.innerHTML = '';
+      resultsGrid.style.display = 'grid';
       loadMoreWrap.style.display = 'none';
       emptyState.style.display = 'block';
 
@@ -3033,6 +3271,7 @@
 
       if (!isMobile) {
         resultsGrid.innerHTML = '';
+        resultsGrid.style.display = 'grid';
         loadMoreWrap.style.display = 'none';
         emptyState.style.display = 'block';
         emptyState.textContent = 'Selecting a random commander...';
@@ -3117,6 +3356,7 @@
     function renderSingleRandomCommander(card) {
       const resultsGrid = document.getElementById('results-grid');
       resultsGrid.innerHTML = '';
+      resultsGrid.style.display = 'block';
       loadMoreWrap.style.display = 'none';
 
       let faces = [];
@@ -3187,7 +3427,6 @@
       stage.appendChild(randomizeAgainBtn);
       stage.appendChild(cardItem);
 
-      resultsGrid.style.display = 'block';
       resultsGrid.appendChild(stage);
     }
 
@@ -3199,82 +3438,8 @@
       }
 
       cards.forEach(card => {
-        let faces = [];
-        if (card.card_faces && card.card_faces.length > 1 && card.card_faces[0].image_uris) {
-          faces = card.card_faces.map(f => f.image_uris?.normal).filter(Boolean);
-        } else if (card.image_uris?.normal) {
-          faces = [card.image_uris.normal];
-        }
-        if (faces.length === 0) return;
-
-        let manaCost = card.mana_cost;
-        if (!manaCost && card.card_faces && card.card_faces.length > 0) {
-          manaCost = card.card_faces.map(f => f.mana_cost).filter(Boolean).join(' // ');
-        }
-        manaCost = manaCost || '';
-
-        const cmc = (typeof card.cmc === 'number') ? card.cmc : parseCmcFromManaCost(manaCost);
-
-        const cardItem = document.createElement('div');
-        cardItem.className = 'card-item';
-        cardItem.dataset.cardName = card.name;
-
-        const img = document.createElement('img');
-        img.src = faces[0];
-        img.alt = card.name;
-        img.loading = 'lazy';
-        img.dataset.faceIndex = "0";
-
-        if (faces.length > 1) {
-          img.style.cursor = 'pointer';
-          img.title = 'Click to flip card face';
-          img.onclick = () => {
-            let idx = parseInt(img.dataset.faceIndex, 10);
-            idx = (idx + 1) % faces.length;
-            img.dataset.faceIndex = idx;
-            img.src = faces[idx];
-          };
-        }
-
-        const actionWrap = document.createElement('div');
-        actionWrap.className = 'card-actions';
-
-        if (isPartnerSearchMode) {
-          const selectPartnerBtn = document.createElement('button');
-          selectPartnerBtn.className = 'btn-set-commander';
-          selectPartnerBtn.textContent = '★ Select Partner';
-          selectPartnerBtn.onclick = () => selectPartner(card, faces, manaCost, cmc);
-          actionWrap.appendChild(selectPartnerBtn);
-        } else if (isCommanderSearchMode) {
-          const selectCmdrBtn = document.createElement('button');
-          selectCmdrBtn.className = 'btn-set-commander';
-          selectCmdrBtn.textContent = '★ Select Commander';
-          selectCmdrBtn.onclick = () => selectCommander(card, faces, manaCost, cmc);
-          actionWrap.appendChild(selectCmdrBtn);
-        } else {
-          const addBtn = document.createElement('button');
-          addBtn.className = 'btn-add';
-          addBtn.dataset.cardName = card.name;
-          addBtn.dataset.cardFaces = JSON.stringify(faces);
-          addBtn.dataset.cardManaCost = manaCost;
-          addBtn.dataset.cardCmc = cmc;
-
-          const isInDeck = !!deck[card.name];
-          if (isInDeck) {
-            addBtn.textContent = 'In Deck';
-            addBtn.classList.add('in-deck');
-            addBtn.disabled = true;
-          } else {
-            addBtn.textContent = '+ Add to Deck';
-            addBtn.disabled = false;
-            addBtn.onclick = () => addToDeck(card.name, faces, manaCost, cmc);
-          }
-          actionWrap.appendChild(addBtn);
-        }
-
-        cardItem.appendChild(img);
-        cardItem.appendChild(actionWrap);
-        resultsGrid.appendChild(cardItem);
+        const el = createCardElement(card);
+        if (el) resultsGrid.appendChild(el);
       });
     }
 
