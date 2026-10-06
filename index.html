@@ -982,6 +982,7 @@
       background-color: #4a8be5;
     }
 
+    /* Card Preview Wrap and Elements */
     #card-preview-wrap {
       position: fixed;
       display: none;
@@ -1033,7 +1034,12 @@
       transform: scale(0.985);
     }
 
-    .mobile-view-toggle-btn.to-list,
+    .mobile-view-toggle-btn.to-list {
+      background-color: #f1c40f;
+      color: #121212;
+      border: 2px solid #2ecc71;
+    }
+
     .mobile-view-toggle-btn.to-search {
       background-color: #f1c40f;
       color: #121212;
@@ -1716,6 +1722,9 @@
     let isShowingStaples = false;
 
     let nextSearchPageUrl = null;
+    let edhrecFullFilteredList = [];
+    let edhrecCurrentIndex = 0;
+    const EDHREC_PAGE_SIZE = 75;
 
     const loadMoreWrap = document.getElementById('load-more-wrap');
     const btnLoadMore = document.getElementById('btn-load-more');
@@ -1740,7 +1749,9 @@
     const btnMobileSelectCommander = document.getElementById('btn-mobile-select-commander');
 
     btnLoadMore.addEventListener('click', () => {
-      if (nextSearchPageUrl) {
+      if (isShowingEdhrec) {
+        loadMoreEdhrec();
+      } else if (nextSearchPageUrl) {
         loadMoreScryfall();
       }
     });
@@ -1951,6 +1962,7 @@
       }
     });
 
+    // --- Mobile-Only Swipe Navigation (Cards Only, No Wrap-Around) ---
     let touchStartY = 0;
     let touchEndY = 0;
 
@@ -1973,7 +1985,7 @@
     }, { passive: true });
 
     function getNavigableDeckCardNames() {
-      return getSortedCardNames();
+      return getSortedCardNames(); // Only main card list entries, excluding commanders
     }
 
     function navigatePreviewCard(direction) {
@@ -1988,13 +2000,13 @@
         if (currentIndex < cardNames.length - 1) {
           nextIndex = currentIndex + 1;
         } else {
-          return;
+          return; // Stop at bottom boundary
         }
       } else {
         if (currentIndex > 0) {
           nextIndex = currentIndex - 1;
         } else {
-          return;
+          return; // Stop at top boundary
         }
       }
 
@@ -2065,11 +2077,15 @@
         emptyState.style.display = 'block';
         emptyState.textContent = 'Closed EDHREC suggestions. Enter terms above and click Search.';
       } else {
-        setStaplesButtonState(false);
-        setEdhrecButtonState(true);
-        if (isCommanderSearchMode || commanders.length === 0) {
+        if (commanders.length === 0) {
+          // If no commander is chosen, load the top 75 EDHREC commanders in order!
+          setStaplesButtonState(false);
+          setEdhrecButtonState(true);
           executeTopCommandersSearch();
         } else {
+          clearSearchInputs();
+          setStaplesButtonState(false);
+          setEdhrecButtonState(true);
           executeEdhrecSearch();
         }
       }
@@ -2088,48 +2104,8 @@
       emptyState.textContent = 'Loading top EDHREC commanders...';
 
       const excludeLands = excludeLandsCheckbox.checked;
-      let queryParts = ['(is:commander or (is:front t:legendary t:vehicle))', '-name:"Balamb Garden"', 'f:commander'];
-      if (commanderPoolMode === 'prefire') {
-        queryParts.push('date<=rna');
-      }
+      let queryParts = ['(is:commander or (is:front t:legendary t:vehicle))', '-name:"Balamb Garden"', 'f:commander', 'date<=rna'];
       if (excludeLands) queryParts.push('-t:land');
-
-      const name = document.getElementById('search-name').value.trim();
-      const supertype = document.getElementById('search-supertype').value.trim();
-      const subtype = document.getElementById('search-subtype').value.trim();
-      const text = document.getElementById('search-text').value.trim();
-      if (name) queryParts.push(`name:"${name}"`);
-      if (supertype) queryParts.push(`t:"${supertype}"`);
-      if (subtype) queryParts.push(`t:"${subtype}"`);
-      if (text) {
-        const terms = text.match(/"[^"]+"|\S+/g) || [];
-        terms.forEach(term => {
-          const clean = term.replace(/^"|"$/g, '').trim();
-          if (clean) queryParts.push(`o:"${clean}"`);
-        });
-      }
-
-      const activeToggles = Array.from(document.querySelectorAll('.color-toggle.active')).map(btn => btn.dataset.color);
-      const colored = activeToggles.filter(c => c !== 'C');
-      const hasColorless = activeToggles.includes('C');
-      const matchAllColors = document.getElementById('match-all-colors').checked;
-
-      if (activeToggles.length > 0) {
-        if (activeToggles.length === 1 && hasColorless) {
-          queryParts.push('id:c');
-        } else if (colored.length > 0) {
-          const colStr = colored.join('').toLowerCase();
-          if (matchAllColors) {
-            queryParts.push(`id>=${colStr} id<=${colStr}`);
-          } else {
-            if (!hasColorless) {
-              queryParts.push(`id<=${colStr} -id:c`);
-            } else {
-              queryParts.push(`id<=${colStr}`);
-            }
-          }
-        }
-      }
 
       const url = `https://api.scryfall.com/cards/search?q=${encodeURIComponent(queryParts.join(' '))}&unique=cards&order=edhrec&dir=asc`;
 
@@ -2147,16 +2123,11 @@
           return;
         }
 
-        const cards = data.data;
-        nextSearchPageUrl = data.has_more ? data.next_page : null;
+        const cards = data.data.slice(0, 75);
+        nextSearchPageUrl = null; // Top 75 capped
 
         emptyState.style.display = 'none';
         renderResults(cards, false);
-        if (nextSearchPageUrl) {
-          loadMoreWrap.style.display = 'flex';
-          btnLoadMore.disabled = false;
-          btnLoadMore.textContent = 'Load More';
-        }
       } catch (err) {
         emptyState.textContent = 'Network error. Please check your connection.';
       }
@@ -2172,6 +2143,7 @@
         emptyState.style.display = 'block';
         emptyState.textContent = 'Closed Commander Staples. Enter terms above and click Search.';
       } else {
+        clearSearchInputs();
         setEdhrecButtonState(false);
         setStaplesButtonState(true);
         executeSearch();
@@ -2389,6 +2361,14 @@
       }
     });
 
+    document.getElementById('btn-clear-removed').addEventListener('click', (e) => {
+      e.stopPropagation();
+      recentlyRemoved = [];
+      localStorage.removeItem('prefire_removed');
+      hidePreview();
+      renderRecentlyRemoved();
+    });
+
     function detectPartner(card) {
       const fullText = (card.oracle_text || (card.card_faces ? card.card_faces.map(f => f.oracle_text).join('\n') : '') || '');
       const typeLine = (card.type_line || (card.card_faces ? card.card_faces.map(f => f.type_line).join(' // ') : '') || '');
@@ -2489,6 +2469,9 @@
       const cmdrToggleGroup = document.getElementById('cmdr-pool-toggle-group');
 
       if (isCommanderSearchMode) {
+        clearSearchInputs();
+        setStaplesButtonState(false);
+        setEdhrecButtonState(false);
         cmdrToggleGroup.style.display = isPartnerSearchMode ? 'none' : 'flex';
         searchBtn.textContent = isPartnerSearchMode ? 'Search Partners' : 'Search Commanders';
         searchBtn.classList.add('commander-mode');
@@ -2517,11 +2500,7 @@
         btn.classList.add('active');
         commanderPoolMode = btn.dataset.pool;
         updateModeLabel();
-        if (isShowingEdhrec) {
-          executeTopCommandersSearch();
-        } else {
-          executeSearch();
-        }
+        executeSearch();
       });
     });
 
@@ -2535,11 +2514,7 @@
       button.addEventListener('click', () => {
         button.classList.toggle('active');
         if (isShowingEdhrec) {
-          if (isCommanderSearchMode || commanders.length === 0) {
-            executeTopCommandersSearch();
-          } else {
-            executeEdhrecSearch();
-          }
+          executeEdhrecSearch();
         } else {
           executeSearch();
         }
@@ -2548,11 +2523,7 @@
 
     searchSortSelect.addEventListener('change', () => {
       if (isShowingEdhrec) {
-        if (isCommanderSearchMode || commanders.length === 0) {
-          executeTopCommandersSearch();
-        } else {
-          executeEdhrecSearch();
-        }
+        executeEdhrecSearch();
       } else {
         executeSearch();
       }
@@ -2560,23 +2531,7 @@
 
     excludeLandsCheckbox.addEventListener('change', () => {
       if (isShowingEdhrec) {
-        if (isCommanderSearchMode || commanders.length === 0) {
-          executeTopCommandersSearch();
-        } else {
-          executeEdhrecSearch();
-        }
-      } else {
-        executeSearch();
-      }
-    });
-
-    document.getElementById('match-all-colors').addEventListener('change', () => {
-      if (isShowingEdhrec) {
-        if (isCommanderSearchMode || commanders.length === 0) {
-          executeTopCommandersSearch();
-        } else {
-          executeEdhrecSearch();
-        }
+        executeEdhrecSearch();
       } else {
         executeSearch();
       }
@@ -2601,11 +2556,7 @@
       input.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
           if (isShowingEdhrec) {
-            if (isCommanderSearchMode || commanders.length === 0) {
-              executeTopCommandersSearch();
-            } else {
-              executeEdhrecSearch();
-            }
+            executeEdhrecSearch();
           } else {
             executeSearch();
           }
@@ -2777,6 +2728,11 @@
       loadMoreWrap.style.display = 'none';
       emptyState.style.display = 'block';
 
+      if (commanders.length === 0) {
+        emptyState.textContent = 'Please choose a commander first to load EDHREC recommendations.';
+        return;
+      }
+
       if (Object.keys(edhrecCache).length === 0 && Object.keys(partnersCache).length === 0) {
         emptyState.textContent = 'Loading EDHREC recommendation cache...';
         await loadCaches();
@@ -2789,56 +2745,68 @@
         return;
       }
 
-      emptyState.textContent = `Loading ${legalNames.length} Pre-FIRE recommendations from Scryfall...`;
+      edhrecFullFilteredList = legalNames;
+      edhrecCurrentIndex = 0;
+      await loadMoreEdhrec(true);
+    }
 
-      // Batch all cards across chunks of 75 without dropping
-      const chunks = [];
-      for (let i = 0; i < legalNames.length; i += 75) {
-        chunks.push(legalNames.slice(i, i + 75));
+    async function loadMoreEdhrec(isInitial = false) {
+      const emptyState = document.getElementById('empty-state');
+
+      if (edhrecCurrentIndex >= edhrecFullFilteredList.length) {
+        loadMoreWrap.style.display = 'none';
+        return;
       }
 
+      btnLoadMore.disabled = true;
+      btnLoadMore.textContent = 'Loading...';
+
+      const nextSlice = edhrecFullFilteredList.slice(edhrecCurrentIndex, edhrecCurrentIndex + EDHREC_PAGE_SIZE);
+      edhrecCurrentIndex += EDHREC_PAGE_SIZE;
+
       try {
-        const responses = await Promise.all(chunks.map(chunk =>
-          fetch('https://api.scryfall.com/cards/collection', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              identifiers: chunk.map(n => ({ name: n }))
-            })
-          }).then(r => r.json())
-        ));
-
-        let allCards = [];
-        responses.forEach(res => {
-          if (res.data) allCards = allCards.concat(res.data);
+        const scryfallRes = await fetch('https://api.scryfall.com/cards/collection', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            identifiers: nextSlice.map(n => ({ name: n }))
+          })
         });
 
-        // Resolve vintage Pre-FIRE printings for retrieved cards
-        allCards.forEach(card => {
-          if (card.released_at && new Date(card.released_at) > new Date('2019-01-25')) {
-            const clean = encodeURIComponent(card.name);
-            const prefireImg = `https://api.scryfall.com/cards/named?exact=${clean}&date=%3C%3Drna&format=image&version=normal`;
-            if (card.image_uris) {
-              card.image_uris.normal = prefireImg;
-            } else if (card.card_faces && card.card_faces[0]?.image_uris) {
-              card.card_faces[0].image_uris.normal = prefireImg;
-            }
-          }
-        });
+        if (!scryfallRes.ok) {
+          if (isInitial) emptyState.textContent = 'Failed to load card objects from Scryfall.';
+          return;
+        }
 
-        const filteredCards = filterCardListLocally(allCards);
+        const scryfallData = await scryfallRes.json();
+        const rawCards = scryfallData.data || [];
+        const filteredCards = filterCardListLocally(rawCards);
+
         const sortChoice = searchSortSelect.value || 'cmc';
         sortCardArray(filteredCards, sortChoice);
 
-        if (filteredCards.length === 0) {
+        if (isInitial && filteredCards.length === 0) {
           emptyState.textContent = 'No EDHREC Pre-FIRE recommendations match the specified search filters.';
+          loadMoreWrap.style.display = 'none';
           return;
         }
 
         emptyState.style.display = 'none';
-        renderResults(filteredCards, false);
+        renderResults(filteredCards, !isInitial);
+
+        if (edhrecCurrentIndex < edhrecFullFilteredList.length) {
+          loadMoreWrap.style.display = 'flex';
+          btnLoadMore.disabled = false;
+          btnLoadMore.textContent = 'Load More';
+        } else {
+          loadMoreWrap.style.display = 'none';
+        }
+
       } catch (err) {
-        emptyState.textContent = `Error loading cards: ${err.message}`;
+        if (isInitial) emptyState.textContent = `Error loading cards: ${err.message}`;
+      } finally {
+        btnLoadMore.disabled = false;
+        btnLoadMore.textContent = 'Load More';
       }
     }
 
@@ -2946,14 +2914,8 @@
         emptyState.textContent = 'Searching Scryfall database (Ravnica Allegiance & prior)...';
       }
 
-      let url;
-      if (isCommanderSearchMode) {
-        url = `https://api.scryfall.com/cards/search?q=${encodeURIComponent(queryParts.join(' '))}&unique=cards&order=edhrec&dir=asc`;
-      } else if (isShowingStaples) {
-        url = `https://api.scryfall.com/cards/search?q=${encodeURIComponent(queryParts.join(' '))}&unique=art&order=edhrec&dir=asc`;
-      } else {
-        url = `https://api.scryfall.com/cards/search?q=${encodeURIComponent(queryParts.join(' '))}&unique=art&order=released&dir=desc`;
-      }
+      const sortParam = isShowingStaples ? 'edhrec' : sortChoice;
+      const url = `https://api.scryfall.com/cards/search?q=${encodeURIComponent(queryParts.join(' '))}&unique=cards&order=${sortParam}&dir=asc`;
 
       try {
         const response = await fetch(url);
@@ -2971,18 +2933,7 @@
           return;
         }
 
-        let cards = data.data;
-
-        // Deduplicate art prints down to one card per name while preserving the newest Pre-FIRE printing
-        if (!isCommanderSearchMode) {
-          const seenNames = new Set();
-          cards = cards.filter(c => {
-            if (seenNames.has(c.name)) return false;
-            seenNames.add(c.name);
-            return true;
-          });
-        }
-
+        const cards = data.data;
         if (!isShowingStaples) {
           sortCardArray(cards, sortChoice);
         }
@@ -3012,18 +2963,8 @@
         const data = await response.json();
 
         if (data.data && data.data.length > 0) {
-          let cards = data.data;
+          const cards = data.data;
           const sortChoice = searchSortSelect.value || 'cmc';
-
-          if (!isCommanderSearchMode) {
-            const seenNames = new Set();
-            cards = cards.filter(c => {
-              if (seenNames.has(c.name)) return false;
-              seenNames.add(c.name);
-              return true;
-            });
-          }
-
           if (!isShowingStaples) {
             sortCardArray(cards, sortChoice);
           }
@@ -3745,7 +3686,7 @@
 
       return (cardRef && cardRef.faces && cardRef.faces.length > 0)
         ? cardRef.faces
-        : [`https://api.scryfall.com/cards/named?exact=${encodeURIComponent(name)}&date=%3C%3Drna&format=image`];
+        : [`https://api.scryfall.com/cards/named?exact=${encodeURIComponent(name)}&format=image`];
     }
 
     function showPreview(targetEl, name, faces) {
@@ -3756,7 +3697,7 @@
 
       const resolvedFaces = (cardFaces && cardFaces.length > 0)
         ? cardFaces
-        : [`https://api.scryfall.com/cards/named?exact=${encodeURIComponent(name)}&date=%3C%3Drna&format=image`];
+        : [`https://api.scryfall.com/cards/named?exact=${encodeURIComponent(name)}&format=image`];
 
       currentPreview = {
         name: name,
