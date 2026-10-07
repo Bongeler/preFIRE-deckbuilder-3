@@ -416,6 +416,36 @@
       width: 100%;
     }
 
+    /* EDHREC Action Toolbar */
+    .edhrec-actions-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      margin-bottom: 16px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .btn-edhrec-add-all {
+      background-color: #2e7d32;
+      color: #ffffff;
+      border: 1px solid #388e3c;
+      padding: 7px 18px;
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+      transition: background-color 0.15s ease, filter 0.15s ease;
+    }
+
+    .btn-edhrec-add-all:hover {
+      background-color: #388e3c;
+      filter: brightness(1.1);
+    }
+
     .category-section {
       width: 100%;
       margin-bottom: 24px;
@@ -1791,6 +1821,7 @@
     let partnersCache = {};
     let isShowingEdhrec = false;
     let isShowingStaples = false;
+    let currentEdhrecLoadedCards = [];
 
     let nextSearchPageUrl = null;
 
@@ -2146,6 +2177,7 @@
     btnEdhrecToggle.addEventListener('click', () => {
       if (isShowingEdhrec) {
         setEdhrecButtonState(false);
+        currentEdhrecLoadedCards = [];
         const resultsGrid = document.getElementById('results-grid');
         const emptyState = document.getElementById('empty-state');
         resultsGrid.innerHTML = '';
@@ -2585,39 +2617,47 @@
       setRecentlyRemovedOpen(!isOpen);
     });
 
+    // Helper: Checks if there is an active search on screen
+    function hasActiveSearch() {
+      const resultsGrid = document.getElementById('results-grid');
+      const emptyState = document.getElementById('empty-state');
+      if (resultsGrid && resultsGrid.children.length > 0) return true;
+      if (emptyState && emptyState.style.display !== 'none' && !emptyState.textContent.includes('No search performed yet')) {
+        return true;
+      }
+      return false;
+    }
+
+    function triggerSearchIfActive() {
+      if (!hasActiveSearch()) return;
+      if (isShowingEdhrec) {
+        executeEdhrecSearch();
+      } else {
+        executeSearch();
+      }
+    }
+
     document.querySelectorAll('.color-toggle').forEach(button => {
       button.addEventListener('click', () => {
         button.classList.toggle('active');
-        if (isShowingEdhrec) {
-          executeEdhrecSearch();
-        } else {
-          executeSearch();
-        }
+        triggerSearchIfActive();
       });
     });
 
+    document.getElementById('match-all-colors').addEventListener('change', () => {
+      triggerSearchIfActive();
+    });
+
     searchSortSelect.addEventListener('change', () => {
-      if (isShowingEdhrec) {
-        executeEdhrecSearch();
-      } else {
-        executeSearch();
-      }
+      triggerSearchIfActive();
     });
 
     excludeLandsCheckbox.addEventListener('change', () => {
-      if (isShowingEdhrec) {
-        executeEdhrecSearch();
-      } else {
-        executeSearch();
-      }
+      triggerSearchIfActive();
     });
 
     noGameChangersCheckbox.addEventListener('change', () => {
-      if (isShowingEdhrec) {
-        executeEdhrecSearch();
-      } else {
-        executeSearch();
-      }
+      triggerSearchIfActive();
     });
 
     document.getElementById('btn-search').addEventListener('click', () => {
@@ -2884,10 +2924,47 @@
       return cardItem;
     }
 
+    function addAllEdhrecCardsToList() {
+      if (!currentEdhrecLoadedCards || currentEdhrecLoadedCards.length === 0) return;
+      currentEdhrecLoadedCards.forEach(card => {
+        let faces = [];
+        if (card.card_faces && card.card_faces.length > 1 && card.card_faces[0].image_uris) {
+          faces = card.card_faces.map(f => f.image_uris?.normal).filter(Boolean);
+        } else if (card.image_uris?.normal) {
+          faces = [card.image_uris.normal];
+        }
+        let manaCost = card.mana_cost;
+        if (!manaCost && card.card_faces && card.card_faces.length > 0) {
+          manaCost = card.card_faces.map(f => f.mana_cost).filter(Boolean).join(' // ');
+        }
+        manaCost = manaCost || '';
+        const cmc = (typeof card.cmc === 'number') ? card.cmc : parseCmcFromManaCost(manaCost);
+        addToDeck(card.name, faces, manaCost, cmc);
+      });
+      syncSearchDeckState();
+    }
+
     function renderEdhrecCategorized(cards) {
+      currentEdhrecLoadedCards = cards;
       const resultsGrid = document.getElementById('results-grid');
       resultsGrid.innerHTML = '';
       resultsGrid.style.display = 'block';
+
+      // "Add All" Toolbar (Only shown for EDHREC suggestions, not during commander search)
+      if (!isCommanderSearchMode) {
+        const toolbar = document.createElement('div');
+        toolbar.className = 'edhrec-actions-toolbar';
+
+        const addAllBtn = document.createElement('button');
+        addAllBtn.type = 'button';
+        addAllBtn.id = 'btn-edhrec-add-all';
+        addAllBtn.className = 'btn-edhrec-add-all';
+        addAllBtn.textContent = `+ Add All Cards to List (${cards.length})`;
+        addAllBtn.onclick = () => addAllEdhrecCardsToList();
+
+        toolbar.appendChild(addAllBtn);
+        resultsGrid.appendChild(toolbar);
+      }
 
       const sortChoice = searchSortSelect.value || 'cmc';
 
