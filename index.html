@@ -410,7 +410,6 @@
       flex-direction: column;
     }
 
-    /* Neon Green Progress Bar UI */
     .search-progress-wrap {
       display: none;
       flex-direction: column;
@@ -1082,6 +1081,7 @@
       background-color: #4a8be5;
     }
 
+    /* Card Preview Wrap and Elements */
     #card-preview-wrap {
       position: fixed;
       display: none;
@@ -1707,7 +1707,7 @@
       <div class="removed-header">
         <h3>Recently Removed</h3>
         <div class="removed-header-actions">
-          <span id="removed-count" style="color: var(--text-muted); font-size: 13px;">0 Cards</span>
+          <span id="removed-count" style="color: var(--text-muted); font-size: 13px;">0/200</span>
           <button type="button" class="btn-clear-link" id="btn-clear-removed">Clear</button>
           <button type="button" class="btn-close-removed-mobile" id="btn-close-removed-mobile">✕</button>
         </div>
@@ -1876,7 +1876,6 @@
     let isShowingEdhrec = false;
     let isShowingStaples = false;
 
-    // In-memory caches for raw downloaded objects
     let edhrecRawCardsCache = {};
     let staplesRawCardsCache = {};
     let currentEdhrecLoadedCards = [];
@@ -1901,7 +1900,6 @@
     const mobileTitlePopup = document.getElementById('mobile-title-popup');
     const btnMobileViewToggle = document.getElementById('btn-mobile-view-toggle');
 
-    // Progress Bar Elements
     const searchProgressWrap = document.getElementById('search-progress-wrap');
     const searchProgressBar = document.getElementById('search-progress-bar');
     const searchProgressLabel = document.getElementById('search-progress-label');
@@ -2370,7 +2368,6 @@
       return Array.from(combinedIdentity).sort().join('').toLowerCase();
     }
 
-    // Top 700 Pre-FIRE Commander Staples with in-memory caching and GET rate-limit compliance
     async function executeStaplesSearch() {
       const resultsGrid = document.getElementById('results-grid');
       const emptyState = document.getElementById('empty-state');
@@ -2383,7 +2380,6 @@
 
       const identityKey = getCommanderIdentityString();
 
-      // 1. If already cached into memory, apply filters in-memory instantly without fetching
       if (staplesRawCardsCache[identityKey] && staplesRawCardsCache[identityKey].length > 0) {
         hideProgressBar();
         let cards = filterCardListLocally(staplesRawCardsCache[identityKey]);
@@ -2400,7 +2396,6 @@
         return;
       }
 
-      // 2. Fetch 700 cards (4 pages of 175) sequentially, respecting Scryfall GET rate limits
       showProgressBar('Downloading top 700 Pre-FIRE staples (0/700)...');
 
       let queryParts = ['date<=rna', 'f:commander'];
@@ -2414,7 +2409,7 @@
 
       let allCards = [];
       let currentUrl = `https://api.scryfall.com/cards/search?q=${encodeURIComponent(queryParts.join(' '))}&unique=cards&order=edhrec&dir=asc`;
-      const targetPages = 4; // 175 * 4 = 700 cards
+      const targetPages = 4;
 
       try {
         for (let page = 1; page <= targetPages; page++) {
@@ -2443,7 +2438,6 @@
 
           currentUrl = data.has_more ? data.next_page : null;
 
-          // Scryfall guidelines: 100ms+ throttle between GET requests
           if (page < targetPages && currentUrl) {
             await new Promise(r => setTimeout(r, 125));
           }
@@ -2619,7 +2613,6 @@
       hideMobileTitlePopup();
       decklistsModal.classList.remove('open');
 
-      // Clear cached data so staples align with loaded deck's commanders
       staplesRawCardsCache = {};
       edhrecRawCardsCache = {};
 
@@ -3862,7 +3855,6 @@
           commanders = [primaryCmdr];
           localStorage.setItem('prefire_commanders', JSON.stringify(commanders));
 
-          // Invalidate cache for new identity
           staplesRawCardsCache = {};
           edhrecRawCardsCache = {};
 
@@ -3884,7 +3876,6 @@
       commanders = [primaryCmdr];
       localStorage.setItem('prefire_commanders', JSON.stringify(commanders));
 
-      // Invalidate cache for new identity
       staplesRawCardsCache = {};
       edhrecRawCardsCache = {};
 
@@ -3918,7 +3909,6 @@
       commanders.push(partnerCmdr);
       localStorage.setItem('prefire_commanders', JSON.stringify(commanders));
 
-      // Invalidate cache for updated identity
       staplesRawCardsCache = {};
       edhrecRawCardsCache = {};
 
@@ -4081,10 +4071,6 @@
         contentWrap.appendChild(manaSpan);
         row.appendChild(contentWrap);
         wrap.appendChild(row);
-
-        if (!cmdr.mana_cost || typeof cmdr.cmc !== 'number' || !cmdr.color_identity) {
-          ensureCardData(cmdr.name, cmdr);
-        }
       });
 
       if (commanders.length === 1 && commanders[0].partnerInfo && !isPartnerSearchMode) {
@@ -4110,7 +4096,7 @@
 
     function recordRecentlyRemoved(name, faces, manaCost, cmc) {
       const cardCmc = (typeof cmc === 'number') ? cmc : parseCmcFromManaCost(manaCost);
-      recentlyRemoved = [{ name, faces: faces || [], mana_cost: manaCost || '', cmc: cardCmc }, ...recentlyRemoved.filter(c => c.name !== name)].slice(0, 50);
+      recentlyRemoved = [{ name, faces: faces || [], mana_cost: manaCost || '', cmc: cardCmc }, ...recentlyRemoved.filter(c => c.name !== name)].slice(0, 200);
       localStorage.setItem('prefire_removed', JSON.stringify(recentlyRemoved));
       renderRecentlyRemoved();
     }
@@ -4163,6 +4149,11 @@
 
       previewWrapEl.style.left = `${leftPos}px`;
       previewWrapEl.style.top = `${topPos}px`;
+    }
+
+    function getDirectScryfallImageUrl(name) {
+      const frontName = name.split('//')[0].trim();
+      return `https://api.scryfall.com/cards/named?exact=${encodeURIComponent(frontName)}&format=image&version=normal`;
     }
 
     async function ensureCardData(name, cardRef) {
@@ -4241,18 +4232,18 @@
 
       return (cardRef && cardRef.faces && cardRef.faces.length > 0)
         ? cardRef.faces
-        : [`https://api.scryfall.com/cards/named?exact=${encodeURIComponent(name)}&format=image`];
+        : [getDirectScryfallImageUrl(name)];
     }
 
     function showPreview(targetEl, name, faces) {
       const cmdrMatch = commanders.find(c => c.name === name);
       let cardFaces = (faces && faces.length > 0)
         ? faces
-        : (deck[name]?.faces?.length > 0 ? deck[name].faces : (cmdrMatch ? cmdrMatch.faces : []));
+        : (deck[name]?.faces?.length > 0 ? deck[name].faces : (cmdrMatch?.faces?.length > 0 ? cmdrMatch.faces : []));
 
       const resolvedFaces = (cardFaces && cardFaces.length > 0)
         ? cardFaces
-        : [`https://api.scryfall.com/cards/named?exact=${encodeURIComponent(name)}&format=image`];
+        : [getDirectScryfallImageUrl(name)];
 
       currentPreview = {
         name: name,
@@ -4264,12 +4255,15 @@
       positionPreview(targetEl);
       previewWrapEl.style.display = 'block';
 
-      const ref = cmdrMatch || (deck[name] || recentlyRemoved.find(c => c.name === name));
-      ensureCardData(name, ref).then(updated => {
-        if (currentPreview.name === name && updated && updated.length > 1) {
-          currentPreview.faces = updated;
-        }
-      });
+      if (resolvedFaces.length <= 1) {
+        const ref = cmdrMatch || (deck[name] || recentlyRemoved.find(c => c.name === name));
+        ensureCardData(name, ref).then(updated => {
+          if (currentPreview.name === name && updated && updated.length > 1) {
+            currentPreview.faces = updated;
+            previewEl.src = updated[currentPreview.faceIndex || 0];
+          }
+        });
+      }
     }
 
     async function flipCard(name, targetEl) {
@@ -4311,7 +4305,7 @@
       const removedCountEl = document.getElementById('removed-count');
 
       removedListEl.innerHTML = '';
-      removedCountEl.textContent = `${recentlyRemoved.length} Card${recentlyRemoved.length === 1 ? '' : 's'}`;
+      removedCountEl.textContent = `${recentlyRemoved.length}/200`;
 
       if (recentlyRemoved.length === 0) {
         removedListEl.innerHTML = '<div style="color: var(--text-muted); font-size: 13px; text-align: center; margin-top: 30px;">No removed cards</div>';
@@ -4360,10 +4354,6 @@
         row.appendChild(contentWrap);
         row.appendChild(readdBtn);
         removedListEl.appendChild(row);
-
-        if (!item.mana_cost || typeof item.cmc !== 'number') {
-          ensureCardData(item.name, item);
-        }
       });
     }
 
@@ -4458,10 +4448,6 @@
         row.appendChild(contentWrap);
         row.appendChild(controls);
         deckListEl.appendChild(row);
-
-        if (!item.mana_cost || typeof item.cmc !== 'number') {
-          ensureCardData(name, item);
-        }
       });
 
       const cmdrLabel = commanders.length > 0 ? ` (+${commanders.length} Commander${commanders.length === 1 ? '' : 's'})` : '';
