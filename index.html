@@ -25,6 +25,7 @@
       --red-btn: #c62828;
       --red-btn-hover: #d32f2f;
       --notice-green: #2ecc71;
+      --neon-green: #39ff14;
     }
 
     * {
@@ -409,6 +410,50 @@
       flex-direction: column;
     }
 
+    /* Neon Green Progress Bar UI */
+    .search-progress-wrap {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+      max-width: 440px;
+      margin: 20px auto;
+      padding: 10px 16px;
+      background-color: #171717;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+    }
+
+    .search-progress-text {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: var(--text-main);
+      display: flex;
+      justify-content: space-between;
+      width: 100%;
+    }
+
+    .search-progress-track {
+      width: 100%;
+      height: 10px;
+      background-color: #262626;
+      border-radius: 5px;
+      overflow: hidden;
+      border: 1px solid #333333;
+    }
+
+    .search-progress-bar {
+      height: 100%;
+      width: 0%;
+      background-color: var(--neon-green);
+      box-shadow: 0 0 10px var(--neon-green), 0 0 4px #ffffff;
+      border-radius: 5px;
+      transition: width 0.15s ease;
+    }
+
     .results-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
@@ -416,7 +461,6 @@
       width: 100%;
     }
 
-    /* EDHREC Action Toolbar */
     .edhrec-actions-toolbar {
       display: flex;
       align-items: center;
@@ -1038,7 +1082,6 @@
       background-color: #4a8be5;
     }
 
-    /* Card Preview Wrap and Elements */
     #card-preview-wrap {
       position: fixed;
       display: none;
@@ -1642,6 +1685,17 @@
 
   <div class="workspace">
     <main id="main-results">
+      <!-- Neon Green Progress Bar -->
+      <div class="search-progress-wrap" id="search-progress-wrap">
+        <div class="search-progress-text">
+          <span id="search-progress-label">Loading cards...</span>
+          <span id="search-progress-percent">0%</span>
+        </div>
+        <div class="search-progress-track">
+          <div class="search-progress-bar" id="search-progress-bar"></div>
+        </div>
+      </div>
+
       <div class="results-grid" id="results-grid"></div>
       <div class="empty-state" id="empty-state">No search performed yet. Enter terms above and click Search.</div>
       <div class="load-more-wrap" id="load-more-wrap">
@@ -1821,6 +1875,10 @@
     let partnersCache = {};
     let isShowingEdhrec = false;
     let isShowingStaples = false;
+
+    // In-memory caches for raw downloaded objects
+    let edhrecRawCardsCache = {};
+    let staplesRawCardsCache = {};
     let currentEdhrecLoadedCards = [];
 
     let nextSearchPageUrl = null;
@@ -1842,6 +1900,31 @@
     const noGameChangersCheckbox = document.getElementById('no-game-changers');
     const mobileTitlePopup = document.getElementById('mobile-title-popup');
     const btnMobileViewToggle = document.getElementById('btn-mobile-view-toggle');
+
+    // Progress Bar Elements
+    const searchProgressWrap = document.getElementById('search-progress-wrap');
+    const searchProgressBar = document.getElementById('search-progress-bar');
+    const searchProgressLabel = document.getElementById('search-progress-label');
+    const searchProgressPercent = document.getElementById('search-progress-percent');
+
+    function showProgressBar(label = 'Loading cards...') {
+      searchProgressWrap.style.display = 'flex';
+      searchProgressLabel.textContent = label;
+      updateProgressBar(0);
+    }
+
+    function updateProgressBar(percentage, label = null) {
+      const pct = Math.min(100, Math.max(0, Math.round(percentage)));
+      searchProgressBar.style.width = `${pct}%`;
+      searchProgressPercent.textContent = `${pct}%`;
+      if (label) searchProgressLabel.textContent = label;
+    }
+
+    function hideProgressBar() {
+      searchProgressWrap.style.display = 'none';
+      searchProgressBar.style.width = '0%';
+      searchProgressPercent.textContent = '0%';
+    }
 
     const mobileRandomOverlay = document.getElementById('mobile-random-overlay');
     const mobileRandomImg = document.getElementById('mobile-random-card-img');
@@ -2182,6 +2265,7 @@
         const emptyState = document.getElementById('empty-state');
         resultsGrid.innerHTML = '';
         loadMoreWrap.style.display = 'none';
+        hideProgressBar();
         emptyState.style.display = 'block';
         emptyState.textContent = 'Closed EDHREC suggestions. Enter terms above and click Search.';
       } else {
@@ -2207,8 +2291,8 @@
 
       resultsGrid.innerHTML = '';
       loadMoreWrap.style.display = 'none';
-      emptyState.style.display = 'block';
-      emptyState.textContent = 'Loading top EDHREC commanders...';
+      emptyState.style.display = 'none';
+      showProgressBar('Loading top EDHREC commanders...');
 
       const excludeLands = excludeLandsCheckbox.checked;
       let queryParts = ['(is:commander or (is:front t:legendary t:vehicle))', '-name:"Balamb Garden"', 'f:commander', 'date<=rna'];
@@ -2217,26 +2301,35 @@
       const url = `https://api.scryfall.com/cards/search?q=${encodeURIComponent(queryParts.join(' '))}&unique=cards&order=edhrec&dir=asc`;
 
       try {
+        updateProgressBar(30, 'Querying Scryfall API...');
         const response = await fetch(url);
+        updateProgressBar(80, 'Processing response...');
         const data = await response.json();
 
         if (response.status === 404 || !data.data || data.data.length === 0) {
+          hideProgressBar();
+          emptyState.style.display = 'block';
           emptyState.textContent = 'No matching commanders found.';
           return;
         }
 
         if (!response.ok) {
+          hideProgressBar();
+          emptyState.style.display = 'block';
           emptyState.textContent = data.details || 'Error querying Scryfall API.';
           return;
         }
 
+        updateProgressBar(100, 'Done!');
         const cards = data.data.slice(0, 75);
         nextSearchPageUrl = null;
 
-        emptyState.style.display = 'none';
+        setTimeout(hideProgressBar, 200);
         renderResults(cards, false);
       } catch (err) {
-        emptyState.textContent = 'Network error. Please check your connection.';
+        hideProgressBar();
+        emptyState.style.display = 'block';
+        emptyState.textContent = `Error: ${err.message}`;
       }
     }
 
@@ -2247,18 +2340,139 @@
         const emptyState = document.getElementById('empty-state');
         resultsGrid.innerHTML = '';
         loadMoreWrap.style.display = 'none';
+        hideProgressBar();
         emptyState.style.display = 'block';
         emptyState.textContent = 'Closed Commander Staples. Enter terms above and click Search.';
       } else {
         clearSearchInputs();
         setEdhrecButtonState(false);
         setStaplesButtonState(true);
-        executeSearch();
+        executeStaplesSearch();
       }
       if (window.innerWidth <= 768) {
         setMobileTab('search');
       }
     });
+
+    function getCommanderIdentityString() {
+      if (commanders.length === 0) return '';
+      let combinedIdentity = new Set();
+      commanders.forEach(cmdr => {
+        if (Array.isArray(cmdr.color_identity) && cmdr.color_identity.length > 0) {
+          cmdr.color_identity.forEach(c => combinedIdentity.add(c.toUpperCase()));
+        } else {
+          const mc = (cmdr.mana_cost || '').toUpperCase();
+          ['W','U','B','R','G'].forEach(col => {
+            if (mc.includes(col)) combinedIdentity.add(col);
+          });
+        }
+      });
+      return Array.from(combinedIdentity).sort().join('').toLowerCase();
+    }
+
+    // Top 700 Pre-FIRE Commander Staples with in-memory caching and GET rate-limit compliance
+    async function executeStaplesSearch() {
+      const resultsGrid = document.getElementById('results-grid');
+      const emptyState = document.getElementById('empty-state');
+      const sortChoice = searchSortSelect.value || 'cmc';
+
+      resultsGrid.innerHTML = '';
+      resultsGrid.style.display = 'grid';
+      loadMoreWrap.style.display = 'none';
+      emptyState.style.display = 'none';
+
+      const identityKey = getCommanderIdentityString();
+
+      // 1. If already cached into memory, apply filters in-memory instantly without fetching
+      if (staplesRawCardsCache[identityKey] && staplesRawCardsCache[identityKey].length > 0) {
+        hideProgressBar();
+        let cards = filterCardListLocally(staplesRawCardsCache[identityKey]);
+        sortCardArray(cards, sortChoice);
+
+        if (cards.length === 0) {
+          emptyState.style.display = 'block';
+          emptyState.textContent = 'No Pre-FIRE staples match the specified filters.';
+          return;
+        }
+
+        emptyState.style.display = 'none';
+        renderResults(cards, false);
+        return;
+      }
+
+      // 2. Fetch 700 cards (4 pages of 175) sequentially, respecting Scryfall GET rate limits
+      showProgressBar('Downloading top 700 Pre-FIRE staples (0/700)...');
+
+      let queryParts = ['date<=rna', 'f:commander'];
+      if (commanders.length > 0) {
+        if (identityKey) {
+          queryParts.push(`id<=${identityKey}`);
+        } else {
+          queryParts.push('id:c');
+        }
+      }
+
+      let allCards = [];
+      let currentUrl = `https://api.scryfall.com/cards/search?q=${encodeURIComponent(queryParts.join(' '))}&unique=cards&order=edhrec&dir=asc`;
+      const targetPages = 4; // 175 * 4 = 700 cards
+
+      try {
+        for (let page = 1; page <= targetPages; page++) {
+          if (!currentUrl) break;
+
+          const progressPercent = ((page - 1) / targetPages) * 100;
+          updateProgressBar(progressPercent, `Downloading staples: page ${page} of ${targetPages} (${allCards.length}/700)...`);
+
+          let res = await fetch(currentUrl);
+
+          if (res.status === 429) {
+            await new Promise(r => setTimeout(r, 1500));
+            res = await fetch(currentUrl);
+          }
+
+          if (res.status === 404) break;
+          if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            throw new Error(errData.details || `Scryfall HTTP ${res.status}`);
+          }
+
+          const data = await res.json();
+          if (data && data.data) {
+            allCards = allCards.concat(data.data);
+          }
+
+          currentUrl = data.has_more ? data.next_page : null;
+
+          // Scryfall guidelines: 100ms+ throttle between GET requests
+          if (page < targetPages && currentUrl) {
+            await new Promise(r => setTimeout(r, 125));
+          }
+        }
+
+        updateProgressBar(100, 'Filtering staples...');
+        staplesRawCardsCache[identityKey] = allCards;
+
+        let cards = filterCardListLocally(allCards);
+        sortCardArray(cards, sortChoice);
+
+        setTimeout(hideProgressBar, 200);
+
+        if (cards.length === 0) {
+          emptyState.style.display = 'block';
+          emptyState.textContent = 'No Pre-FIRE staples match the specified filters.';
+          return;
+        }
+
+        emptyState.style.display = 'none';
+        renderResults(cards, false);
+
+      } catch (err) {
+        console.error('Staples fetch error:', err);
+        hideProgressBar();
+        emptyState.style.display = 'block';
+        emptyState.textContent = `Error fetching staples: ${err.message}`;
+      }
+    }
 
     function getSavedDecklists() {
       try {
@@ -2404,6 +2618,10 @@
       markCurrentStateSaved();
       hideMobileTitlePopup();
       decklistsModal.classList.remove('open');
+
+      // Clear cached data so staples align with loaded deck's commanders
+      staplesRawCardsCache = {};
+      edhrecRawCardsCache = {};
 
       setCommanderSearchMode(false);
       setEdhrecButtonState(false);
@@ -2557,7 +2775,7 @@
         modeLabel.textContent = (commanderPoolMode === 'all') ? 'All Legal Commanders' : 'Pre-FIRE Commanders';
         modeLabel.style.color = 'var(--commander-accent)';
       } else if (isShowingStaples) {
-        modeLabel.textContent = 'Pre-FIRE Commander Staples (Sorted by Popularity)';
+        modeLabel.textContent = 'Pre-FIRE Commander Staples (Top 700 by Popularity)';
         modeLabel.style.color = 'var(--purple-btn)';
       } else {
         modeLabel.textContent = 'Pre-FIRE (Ravnica Allegiance & Prior)';
@@ -2617,7 +2835,6 @@
       setRecentlyRemovedOpen(!isOpen);
     });
 
-    // Helper: Checks if there is an active search on screen
     function hasActiveSearch() {
       const resultsGrid = document.getElementById('results-grid');
       const emptyState = document.getElementById('empty-state');
@@ -2632,6 +2849,8 @@
       if (!hasActiveSearch()) return;
       if (isShowingEdhrec) {
         executeEdhrecSearch();
+      } else if (isShowingStaples) {
+        executeStaplesSearch();
       } else {
         executeSearch();
       }
@@ -2680,6 +2899,8 @@
         if (e.key === 'Enter') {
           if (isShowingEdhrec) {
             executeEdhrecSearch();
+          } else if (isShowingStaples) {
+            executeStaplesSearch();
           } else {
             executeSearch();
           }
@@ -2950,7 +3171,6 @@
       resultsGrid.innerHTML = '';
       resultsGrid.style.display = 'block';
 
-      // "Add All" Toolbar (Only shown for EDHREC suggestions, not during commander search)
       if (!isCommanderSearchMode) {
         const toolbar = document.createElement('div');
         toolbar.className = 'edhrec-actions-toolbar';
@@ -3057,26 +3277,45 @@
 
       resultsGrid.innerHTML = '';
       loadMoreWrap.style.display = 'none';
-      emptyState.style.display = 'block';
+      emptyState.style.display = 'none';
 
       if (commanders.length === 0) {
+        hideProgressBar();
+        emptyState.style.display = 'block';
         emptyState.textContent = 'Please choose a commander first to load EDHREC recommendations.';
         return;
       }
 
       if (Object.keys(edhrecCache).length === 0 && Object.keys(partnersCache).length === 0) {
-        emptyState.textContent = 'Loading EDHREC recommendation cache...';
+        showProgressBar('Loading EDHREC recommendation index...');
         await loadCaches();
       }
 
       const legalNames = getCachedRecNames();
 
       if (!legalNames || legalNames.length === 0) {
+        hideProgressBar();
+        emptyState.style.display = 'block';
         emptyState.textContent = `No Pre-FIRE recommendations found in the cache for ${commanders.map(c => c.name).join(' & ')}.`;
         return;
       }
 
-      emptyState.textContent = `Loading recommendations from Scryfall...`;
+      const cacheKey = commanders.map(c => c.name).sort().join('___');
+
+      if (edhrecRawCardsCache[cacheKey] && edhrecRawCardsCache[cacheKey].length > 0) {
+        hideProgressBar();
+        const filteredCards = filterCardListLocally(edhrecRawCardsCache[cacheKey]);
+        if (filteredCards.length === 0) {
+          emptyState.style.display = 'block';
+          emptyState.textContent = 'No EDHREC Pre-FIRE recommendations match the specified search filters.';
+          return;
+        }
+        emptyState.style.display = 'none';
+        renderEdhrecCategorized(filteredCards);
+        return;
+      }
+
+      showProgressBar(`Loading EDHREC cards (0/${legalNames.length})...`);
 
       try {
         const chunks = [];
@@ -3084,30 +3323,55 @@
           chunks.push(legalNames.slice(i, i + 75));
         }
 
-        const fetchPromises = chunks.map(chunk =>
-          fetch('https://api.scryfall.com/cards/collection', {
+        let rawCards = [];
+        for (let idx = 0; idx < chunks.length; idx++) {
+          const chunk = chunks[idx];
+          const pct = Math.round((rawCards.length / legalNames.length) * 100);
+          updateProgressBar(pct, `Loading EDHREC cards (${rawCards.length}/${legalNames.length})...`);
+
+          let res = await fetch('https://api.scryfall.com/cards/collection', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
             body: JSON.stringify({
               identifiers: chunk.map(n => ({ name: n }))
             })
-          }).then(res => {
-            if (!res.ok) throw new Error('Failed collection request');
-            return res.json();
-          })
-        );
+          });
 
-        const responses = await Promise.all(fetchPromises);
-        let rawCards = [];
-        responses.forEach(data => {
+          if (res.status === 429) {
+            await new Promise(r => setTimeout(r, 1600));
+            res = await fetch('https://api.scryfall.com/cards/collection', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+              body: JSON.stringify({
+                identifiers: chunk.map(n => ({ name: n }))
+              })
+            });
+          }
+
+          if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            throw new Error(errData.details || `Scryfall responded with HTTP ${res.status}`);
+          }
+
+          const data = await res.json();
           if (data && data.data) {
             rawCards = rawCards.concat(data.data);
           }
-        });
+
+          if (idx < chunks.length - 1) {
+            await new Promise(r => setTimeout(r, 550));
+          }
+        }
+
+        updateProgressBar(100, 'Processing cards...');
+        edhrecRawCardsCache[cacheKey] = rawCards;
 
         const filteredCards = filterCardListLocally(rawCards);
 
+        setTimeout(hideProgressBar, 200);
+
         if (filteredCards.length === 0) {
+          emptyState.style.display = 'block';
           emptyState.textContent = 'No EDHREC Pre-FIRE recommendations match the specified search filters.';
           return;
         }
@@ -3115,7 +3379,10 @@
         emptyState.style.display = 'none';
         renderEdhrecCategorized(filteredCards);
       } catch (err) {
-        emptyState.textContent = `Error loading cards: ${err.message}`;
+        console.error('EDHREC load error:', err);
+        hideProgressBar();
+        emptyState.style.display = 'block';
+        emptyState.textContent = `Error loading recommendations: ${err.message}`;
       }
     }
 
@@ -3154,25 +3421,10 @@
         queryParts.push('-t:land');
       }
 
-      if (noGameChangers && !isCommanderSearchMode) {
-        queryParts.push('-is:gamechanger');
-      }
-
       if (!isCommanderSearchMode && !isPartnerSearchMode && commanders.length > 0 && activeToggles.length === 0) {
-        let combinedIdentity = new Set();
-        commanders.forEach(cmdr => {
-          if (Array.isArray(cmdr.color_identity) && cmdr.color_identity.length > 0) {
-            cmdr.color_identity.forEach(c => combinedIdentity.add(c.toUpperCase()));
-          } else {
-            const mc = (cmdr.mana_cost || '').toUpperCase();
-            ['W','U','B','R','G'].forEach(col => {
-              if (mc.includes(col)) combinedIdentity.add(col);
-            });
-          }
-        });
-
-        if (combinedIdentity.size > 0) {
-          queryParts.push(`id<=${Array.from(combinedIdentity).join('').toLowerCase()}`);
+        const idKey = getCommanderIdentityString();
+        if (idKey) {
+          queryParts.push(`id<=${idKey}`);
         } else {
           queryParts.push('id:c');
         }
@@ -3215,28 +3467,22 @@
       resultsGrid.innerHTML = '';
       resultsGrid.style.display = 'grid';
       loadMoreWrap.style.display = 'none';
-      emptyState.style.display = 'block';
+      emptyState.style.display = 'none';
 
-      if (isPartnerSearchMode) {
-        emptyState.textContent = `Searching partner pairings for ${activePartnerType}...`;
-      } else if (isCommanderSearchMode) {
-        emptyState.textContent = commanderPoolMode === 'prefire'
-          ? 'Searching Pre-FIRE legal commanders...'
-          : 'Searching all legal commanders (up to current date)...';
-      } else if (isShowingStaples) {
-        emptyState.textContent = 'Searching Pre-FIRE staples sorted by EDHREC popularity...';
-      } else {
-        emptyState.textContent = 'Searching Scryfall database (Ravnica Allegiance & prior)...';
-      }
+      showProgressBar('Searching Scryfall...');
 
       const sortParam = isShowingStaples ? 'edhrec' : sortChoice;
       const url = `https://api.scryfall.com/cards/search?q=${encodeURIComponent(queryParts.join(' '))}&unique=cards&order=${sortParam}&dir=asc`;
 
       try {
+        updateProgressBar(40, 'Fetching cards...');
         const response = await fetch(url);
+        updateProgressBar(80, 'Processing response...');
         const data = await response.json();
 
         if (response.status === 404 || !data.data || data.data.length === 0) {
+          hideProgressBar();
+          emptyState.style.display = 'block';
           emptyState.textContent = isPartnerSearchMode
             ? 'No matching partner pairings found.'
             : (isCommanderSearchMode ? 'No matching commanders found.' : 'No matching pre-FIRE cards found.');
@@ -3244,16 +3490,32 @@
         }
 
         if (!response.ok) {
-          emptyState.textContent = data.details || 'Error querying Scryfall API.';
+          hideProgressBar();
+          emptyState.style.display = 'block';
+          emptyState.textContent = data.details || `Error: ${response.statusText}`;
           return;
         }
 
-        const cards = data.data;
+        let cards = data.data;
+
+        if (noGameChangers && !isCommanderSearchMode) {
+          cards = cards.filter(card => !isGameChangerCard(card));
+        }
+
         if (!isShowingStaples) {
           sortCardArray(cards, sortChoice);
         }
 
         nextSearchPageUrl = data.has_more ? data.next_page : null;
+
+        updateProgressBar(100, 'Done!');
+        setTimeout(hideProgressBar, 200);
+
+        if (cards.length === 0) {
+          emptyState.style.display = 'block';
+          emptyState.textContent = 'No cards matched the specified filters.';
+          return;
+        }
 
         emptyState.style.display = 'none';
         renderResults(cards, false);
@@ -3264,7 +3526,10 @@
           btnLoadMore.textContent = 'Load More';
         }
       } catch (err) {
-        emptyState.textContent = 'Network error. Please check your connection.';
+        console.error('Fetch error:', err);
+        hideProgressBar();
+        emptyState.style.display = 'block';
+        emptyState.textContent = `Error: ${err.message}. If using a privacy browser or VPN, check that api.scryfall.com is allowed.`;
       }
     }
 
@@ -3272,19 +3537,30 @@
       if (!nextSearchPageUrl) return;
       btnLoadMore.disabled = true;
       btnLoadMore.textContent = 'Loading...';
+      showProgressBar('Loading next page...');
 
       try {
+        updateProgressBar(45);
         const response = await fetch(nextSearchPageUrl);
+        updateProgressBar(85);
         const data = await response.json();
 
         if (data.data && data.data.length > 0) {
-          const cards = data.data;
+          let cards = data.data;
+          const noGameChangers = noGameChangersCheckbox.checked;
+
+          if (noGameChangers && !isCommanderSearchMode) {
+            cards = cards.filter(card => !isGameChangerCard(card));
+          }
+
           const sortChoice = searchSortSelect.value || 'cmc';
           if (!isShowingStaples) {
             sortCardArray(cards, sortChoice);
           }
 
           nextSearchPageUrl = data.has_more ? data.next_page : null;
+          updateProgressBar(100);
+          setTimeout(hideProgressBar, 200);
           renderResults(cards, true);
 
           if (nextSearchPageUrl) {
@@ -3295,10 +3571,12 @@
             loadMoreWrap.style.display = 'none';
           }
         } else {
+          hideProgressBar();
           loadMoreWrap.style.display = 'none';
         }
       } catch (e) {
         console.error('Failed to load next page', e);
+        hideProgressBar();
       } finally {
         btnLoadMore.disabled = false;
         btnLoadMore.textContent = 'Load More';
@@ -3350,34 +3628,50 @@
         resultsGrid.innerHTML = '';
         resultsGrid.style.display = 'grid';
         loadMoreWrap.style.display = 'none';
-        emptyState.style.display = 'block';
-        emptyState.textContent = 'Selecting a random commander...';
+        emptyState.style.display = 'none';
+        showProgressBar('Rolling random commander...');
       }
 
       const randomUrl = `https://api.scryfall.com/cards/random?q=${encodeURIComponent(queryParts.join(' '))}`;
 
       try {
+        if (!isMobile) updateProgressBar(50);
         const response = await fetch(randomUrl);
+        if (!isMobile) updateProgressBar(85);
         const card = await response.json();
 
         if (response.status === 404 || !card || card.object !== 'card') {
-          if (!isMobile) emptyState.textContent = 'No matching commanders found for current filters.';
+          if (!isMobile) {
+            hideProgressBar();
+            emptyState.style.display = 'block';
+            emptyState.textContent = 'No matching commanders found for current filters.';
+          }
           return;
         }
 
         if (!response.ok) {
-          if (!isMobile) emptyState.textContent = card.details || 'Error querying Scryfall API.';
+          if (!isMobile) {
+            hideProgressBar();
+            emptyState.style.display = 'block';
+            emptyState.textContent = card.details || 'Error querying Scryfall API.';
+          }
           return;
         }
 
         if (isMobile) {
           renderMobileRandomCommander(card);
         } else {
+          updateProgressBar(100);
+          setTimeout(hideProgressBar, 200);
           emptyState.style.display = 'none';
           renderSingleRandomCommander(card);
         }
       } catch (err) {
-        if (!isMobile) emptyState.textContent = 'Network error. Please check your connection.';
+        if (!isMobile) {
+          hideProgressBar();
+          emptyState.style.display = 'block';
+          emptyState.textContent = `Error: ${err.message}`;
+        }
       }
     }
 
@@ -3568,6 +3862,10 @@
           commanders = [primaryCmdr];
           localStorage.setItem('prefire_commanders', JSON.stringify(commanders));
 
+          // Invalidate cache for new identity
+          staplesRawCardsCache = {};
+          edhrecRawCardsCache = {};
+
           isPartnerSearchMode = true;
           isCommanderSearchMode = true;
           activePartnerQuery = `${partnerInfo.query} -!"${primaryCmdr.name}"`;
@@ -3586,6 +3884,10 @@
       commanders = [primaryCmdr];
       localStorage.setItem('prefire_commanders', JSON.stringify(commanders));
 
+      // Invalidate cache for new identity
+      staplesRawCardsCache = {};
+      edhrecRawCardsCache = {};
+
       setCommanderSearchMode(false);
       setEdhrecButtonState(false);
       setStaplesButtonState(false);
@@ -3595,6 +3897,7 @@
       resultsGrid.style.display = 'grid';
       resultsGrid.innerHTML = '';
       loadMoreWrap.style.display = 'none';
+      hideProgressBar();
       emptyState.style.display = 'block';
       emptyState.textContent = `Commander set to "${card.name}". Search engine restored to pre-FIRE pool (Ravnica Allegiance & prior).`;
 
@@ -3615,6 +3918,10 @@
       commanders.push(partnerCmdr);
       localStorage.setItem('prefire_commanders', JSON.stringify(commanders));
 
+      // Invalidate cache for updated identity
+      staplesRawCardsCache = {};
+      edhrecRawCardsCache = {};
+
       setCommanderSearchMode(false);
       setEdhrecButtonState(false);
       setStaplesButtonState(false);
@@ -3624,6 +3931,7 @@
       resultsGrid.style.display = 'grid';
       resultsGrid.innerHTML = '';
       loadMoreWrap.style.display = 'none';
+      hideProgressBar();
       emptyState.style.display = 'block';
       emptyState.textContent = `Partner set to "${card.name}". Search engine restored to pre-FIRE pool (Ravnica Allegiance & prior).`;
 
@@ -3682,6 +3990,7 @@
             resultsGrid.style.display = 'grid';
             resultsGrid.innerHTML = '';
             loadMoreWrap.style.display = 'none';
+            hideProgressBar();
             emptyState.style.display = 'block';
             emptyState.textContent = 'Commander search canceled. Search engine restored to pre-FIRE pool (Ravnica Allegiance & prior).';
           } else {
@@ -3707,12 +4016,15 @@
           resultsGrid.style.display = 'grid';
           resultsGrid.innerHTML = '';
           loadMoreWrap.style.display = 'none';
+          hideProgressBar();
           emptyState.style.display = 'block';
           emptyState.textContent = 'Search closed. Search engine restored to pre-FIRE pool (Ravnica Allegiance & prior).';
         } else {
           clearSearchInputs();
           commanders = [];
           localStorage.removeItem('prefire_commanders');
+          staplesRawCardsCache = {};
+          edhrecRawCardsCache = {};
           setEdhrecButtonState(false);
           setStaplesButtonState(false);
           setCommanderSearchMode(true);
@@ -3747,6 +4059,7 @@
             resultsGrid.style.display = 'grid';
             resultsGrid.innerHTML = '';
             loadMoreWrap.style.display = 'none';
+            hideProgressBar();
             emptyState.style.display = 'block';
             emptyState.textContent = 'Search closed. Search engine restored to pre-FIRE pool (Ravnica Allegiance & prior).';
             return;
